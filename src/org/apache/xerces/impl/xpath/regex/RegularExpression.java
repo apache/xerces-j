@@ -1535,7 +1535,6 @@ public class RegularExpression implements java.io.Serializable {
         if (RegularExpression.isSet(this.options, XMLSCHEMA_MODE)) {
             try {
                 int matchEnd = this.match(con, this.operations, con.start, 1, this.options);
-                //System.err.println("DEBUG: matchEnd="+matchEnd);
                 if (matchEnd == con.limit) {
                     if (con.match != null) {
                         con.match.setBeginning(0, con.start);

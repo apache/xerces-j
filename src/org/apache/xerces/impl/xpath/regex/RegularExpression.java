@@ -860,14 +860,7 @@ public class RegularExpression implements java.io.Serializable {
 
         if (RegularExpression.isSet(this.options, XMLSCHEMA_MODE)) {
             try {
-                if (DEBUG) {
-                    System.err.println("target string="+target);
-                }
                 int matchEnd = this. match(con, this.operations, con.start, 1, this.options);
-                if (DEBUG) {
-                    System.err.println("matchEnd="+matchEnd);
-                    System.err.println("con.limit="+con.limit);
-                }
                 if (matchEnd == con.limit) {
                     if (con.match != null) {
                         con.match.setBeginning(0, con.start);
@@ -886,7 +879,6 @@ public class RegularExpression implements java.io.Serializable {
          * The engine uses Boyer-Moore.
          */
         if (this.fixedStringOnly) {
-            //System.err.println("DEBUG: fixed-only: "+this.fixedString);
             int o = this.fixedStringTable.matches(target, con.start, con.limit);
             if (o >= 0) {
                 if (con.match != null) {

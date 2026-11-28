@@ -672,17 +672,20 @@ public class RegularExpression implements java.io.Serializable {
         con.match = match;
 
         if (RegularExpression.isSet(this.options, XMLSCHEMA_MODE)) {
-            int matchEnd = this. match(con, this.operations, con.start, 1, this.options);
-            //System.err.println("DEBUG: matchEnd="+matchEnd);
-            if (matchEnd == con.limit) {
-                if (con.match != null) {
-                    con.match.setBeginning(0, con.start);
-                    con.match.setEnd(0, matchEnd);
+            try {
+                int matchEnd = this. match(con, this.operations, con.start, 1, this.options);
+                //System.err.println("DEBUG: matchEnd="+matchEnd);
+                if (matchEnd == con.limit) {
+                    if (con.match != null) {
+                        con.match.setBeginning(0, con.start);
+                        con.match.setEnd(0, matchEnd);
+                    }
+                    return true;
                 }
+                return false;
+            } finally {
                 con.setInUse(false);
-                return true;
             }
-            return false;
         }
 
         /*
@@ -857,23 +860,26 @@ public class RegularExpression implements java.io.Serializable {
         con.match = match;
 
         if (RegularExpression.isSet(this.options, XMLSCHEMA_MODE)) {
-            if (DEBUG) {
-                System.err.println("target string="+target);
-            }
-            int matchEnd = this. match(con, this.operations, con.start, 1, this.options);
-            if (DEBUG) {
-                System.err.println("matchEnd="+matchEnd);
-                System.err.println("con.limit="+con.limit);
-            }
-            if (matchEnd == con.limit) {
-                if (con.match != null) {
-                    con.match.setBeginning(0, con.start);
-                    con.match.setEnd(0, matchEnd);
+            try {
+                if (DEBUG) {
+                    System.err.println("target string="+target);
                 }
+                int matchEnd = this. match(con, this.operations, con.start, 1, this.options);
+                if (DEBUG) {
+                    System.err.println("matchEnd="+matchEnd);
+                    System.err.println("con.limit="+con.limit);
+                }
+                if (matchEnd == con.limit) {
+                    if (con.match != null) {
+                        con.match.setBeginning(0, con.start);
+                        con.match.setEnd(0, matchEnd);
+                    }
+                    return true;
+                }
+                return false;
+            } finally {
                 con.setInUse(false);
-                return true;
             }
-            return false;
         }
 
         /*
@@ -1536,17 +1542,20 @@ public class RegularExpression implements java.io.Serializable {
         con.match = match;
 
         if (RegularExpression.isSet(this.options, XMLSCHEMA_MODE)) {
-            int matchEnd = this.match(con, this.operations, con.start, 1, this.options);
-            //System.err.println("DEBUG: matchEnd="+matchEnd);
-            if (matchEnd == con.limit) {
-                if (con.match != null) {
-                    con.match.setBeginning(0, con.start);
-                    con.match.setEnd(0, matchEnd);
+            try {
+                int matchEnd = this.match(con, this.operations, con.start, 1, this.options);
+                //System.err.println("DEBUG: matchEnd="+matchEnd);
+                if (matchEnd == con.limit) {
+                    if (con.match != null) {
+                        con.match.setBeginning(0, con.start);
+                        con.match.setEnd(0, matchEnd);
+                    }
+                    return true;
                 }
+                return false;
+            } finally {
                 con.setInUse(false);
-                return true;
             }
-            return false;
         }
 
         /*

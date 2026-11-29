@@ -26,6 +26,10 @@ package org.apache.xerces.dom;
 import org.w3c.dom.NamedNodeMap;
 
 /**
+ * An element without namespace support whose data and children are loaded
+ * on demand from its deferred document.
+ *
+ * <p>
  * Elements represent most of the "markup" and structure of the
  * document.  They contain both the data for the element itself
  * (element name and attributes), and any contained nodes, including
@@ -42,6 +46,7 @@ import org.w3c.dom.NamedNodeMap;
  * DeferredElementImpl inherits from ElementImpl which does not support
  * Namespaces. DeferredElementNSImpl, which inherits from ElementNSImpl, does.
  * </p>
+ * @see DeferredNode
  * @see DeferredElementNSImpl
  *
  * @xerces.internal

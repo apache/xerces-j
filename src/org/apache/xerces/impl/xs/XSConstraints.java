@@ -17,7 +17,9 @@
 
 package org.apache.xerces.impl.xs;
 
+import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.Comparator;
 import java.util.Vector;
 
@@ -527,40 +529,37 @@ public class XSConstraints {
         }
     }
 
-    /*
-       Check that a given particle is a valid restriction of a base particle.
+    /**
+     * Check that elements with the same name and namespace have consistent declarations.
      */
-
     public static void checkElementDeclsConsistent(XSComplexTypeDecl type,
             XSParticleDecl particle,
             SymbolHash elemDeclHash,
             SubstitutionGroupHandler sgHandler)
         throws XMLSchemaException {
 
-        // check for elements in the tree with the same name and namespace
+        Deque<XSParticleDecl> pending = new ArrayDeque<XSParticleDecl>();
+        pending.push(particle);
+        while (!pending.isEmpty()) {
+            XSParticleDecl current = pending.pop();
+            if (current.fType == XSParticleDecl.PARTICLE_ELEMENT) {
+                XSElementDecl elem = (XSElementDecl) current.fValue;
+                findElemInTable(type, elem, elemDeclHash);
 
-        int pType = particle.fType;
-
-        if (pType == XSParticleDecl.PARTICLE_WILDCARD)
-            return;
-
-        if (pType == XSParticleDecl.PARTICLE_ELEMENT) {
-            XSElementDecl elem = (XSElementDecl)(particle.fValue);
-            findElemInTable(type, elem, elemDeclHash);
-
-            if (elem.fScope == XSConstants.SCOPE_GLOBAL) {
-                // Check for subsitution groups.
-                XSElementDecl[] subGroup = sgHandler.getSubstitutionGroup(elem);
-                for (int i = 0; i < subGroup.length; i++) {
-                    findElemInTable(type, subGroup[i], elemDeclHash);
+                if (elem.fScope == XSConstants.SCOPE_GLOBAL) {
+                    XSElementDecl[] subGroup = sgHandler.getSubstitutionGroup(elem);
+                    for (int i = 0; i < subGroup.length; i++) {
+                        findElemInTable(type, subGroup[i], elemDeclHash);
+                    }
+                }
+            } else if (current.fType == XSParticleDecl.PARTICLE_MODELGROUP) {
+                XSModelGroupImpl group = (XSModelGroupImpl) current.fValue;
+                // Push in reverse order so declarations are checked in schema order.
+                for (int i = group.fParticleCount - 1; i >= 0; i--) {
+                    pending.push(group.fParticles[i]);
                 }
             }
-            return;
         }
-
-        XSModelGroupImpl group = (XSModelGroupImpl)particle.fValue;
-        for (int i = 0; i < group.fParticleCount; i++)
-            checkElementDeclsConsistent(type, group.fParticles[i], elemDeclHash, sgHandler);
     }
 
     public static void findElemInTable(XSComplexTypeDecl type, XSElementDecl elem,

@@ -2401,60 +2401,55 @@ public class DTDGrammar
                                  XMLContentSpec contentSpec,
                                  ChildrenList children) {
 
-        // Handle any and leaf nodes
-        getContentSpec( contentSpecIndex, contentSpec);
-        if ( contentSpec.type == XMLContentSpec.CONTENTSPECNODE_LEAF ||
-            (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY ||
-            (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY_LOCAL ||
-            (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY_OTHER) {
+        ArrayList<Integer> pending = new ArrayList<Integer>();
+        pending.add(contentSpecIndex);
+        while (!pending.isEmpty()) {
+            // Handle any and leaf nodes
+            getContentSpec(pending.remove(pending.size() - 1), contentSpec);
+            if ( contentSpec.type == XMLContentSpec.CONTENTSPECNODE_LEAF ||
+                (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY ||
+                (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY_LOCAL ||
+                (contentSpec.type & 0x0f) == XMLContentSpec.CONTENTSPECNODE_ANY_OTHER) {
 
-            // resize arrays, if needed
-            if (children.length == children.qname.length) {
-                QName[] newQName = new QName[children.length * 2];
-                System.arraycopy(children.qname, 0, newQName, 0, children.length);
-                children.qname = newQName;
-                int[] newType = new int[children.length * 2];
-                System.arraycopy(children.type, 0, newType, 0, children.length);
-                children.type = newType;
+                // resize arrays, if needed
+                if (children.length == children.qname.length) {
+                    QName[] newQName = new QName[children.length * 2];
+                    System.arraycopy(children.qname, 0, newQName, 0, children.length);
+                    children.qname = newQName;
+                    int[] newType = new int[children.length * 2];
+                    System.arraycopy(children.type, 0, newType, 0, children.length);
+                    children.type = newType;
+                }
+
+                // save values and return length
+                children.qname[children.length] = new QName(null, (String)contentSpec.value,
+                                                         (String) contentSpec.value,
+                                                         (String) contentSpec.otherValue);
+                children.type[children.length] = contentSpec.type;
+                children.length++;
+                continue;
             }
 
-            // save values and return length
-            children.qname[children.length] = new QName(null, (String)contentSpec.value, 
-                                                     (String) contentSpec.value, 
-                                                     (String) contentSpec.otherValue);
-            children.type[children.length] = contentSpec.type;
-            children.length++;
-            return;
+            if (contentSpec.otherValue == null) {
+                continue;
+            }
+            int leftNode = contentSpec.value != null ? ((int[]) contentSpec.value)[0] : -1;
+            switch (contentSpec.type) {
+                case XMLContentSpec.CONTENTSPECNODE_CHOICE:
+                case XMLContentSpec.CONTENTSPECNODE_SEQ:
+                    // Push the right branch first to retain the original child order.
+                    pending.add(((int[]) contentSpec.otherValue)[0]);
+                    pending.add(leftNode);
+                    break;
+                case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE:
+                case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE:
+                case XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE:
+                    pending.add(leftNode);
+                    break;
+                default:
+                    throw new RuntimeException("Invalid content spec type: " + contentSpec.type);
+            }
         }
-
-        //
-        //  Its not a leaf, so we have to recurse its left and maybe right
-        //  nodes. Save both values before we recurse and trash the node.
-        //
-        final int leftNode = contentSpec.value != null 
-                           ? ((int[])(contentSpec.value))[0] : -1;
-        int rightNode = -1 ;
-        if (contentSpec.otherValue != null ) 
-            rightNode = ((int[])(contentSpec.otherValue))[0];
-        else 
-            return;
-
-        if (contentSpec.type == XMLContentSpec.CONTENTSPECNODE_CHOICE ||
-            contentSpec.type == XMLContentSpec.CONTENTSPECNODE_SEQ) {
-            contentSpecTree(leftNode, contentSpec, children);
-            contentSpecTree(rightNode, contentSpec, children);
-            return;
-        }
-
-        if (contentSpec.type == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE ||
-            contentSpec.type == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE ||
-            contentSpec.type == XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE) {
-            contentSpecTree(leftNode, contentSpec, children);
-            return;
-        }
-
-        // error
-        throw new RuntimeException("Invalid content spec type seen in contentSpecTree() method of AbstractDTDGrammar class : "+contentSpec.type);
 
     } // contentSpecTree(int,XMLContentSpec,ChildrenList)
 

@@ -18,6 +18,7 @@
 package org.apache.xerces.impl.xs.models;
 
 import org.apache.xerces.impl.dtd.models.CMNode;
+import org.apache.xerces.impl.dtd.models.CMStateSet;
 import org.apache.xerces.impl.xs.SchemaSymbols;
 import org.apache.xerces.impl.xs.XSComplexTypeDecl;
 import org.apache.xerces.impl.xs.XSDeclarationPool;
@@ -186,6 +187,9 @@ public class CMBuilder {
         else if (type == XSParticleDecl.PARTICLE_MODELGROUP) {
             // (task 1,3) convert model groups to binary trees
             XSModelGroupImpl group = (XSModelGroupImpl)particle.fValue;
+            if (group.fCompositor == XSModelGroupImpl.MODELGROUP_CHOICE && group.fParticleCount == 0) {
+                return minOccurs == 0 ? null : new EmptyChoiceNode();
+            }
             CMNode temp = null;
             // when the model group is a choice of more than one particles, but
             // only one of the particle is not empty, (for example
@@ -317,6 +321,9 @@ public class CMBuilder {
         }
         // for element/wildcard (leaf), make a new leaf node,
         // with a distinct position
+        else if (type == XSParticleDecl.PARTICLE_EMPTY) {
+            node = new EmptyChoiceNode();
+        }
         else if (type == XSParticleDecl.PARTICLE_ELEMENT ||
                  type == XSParticleDecl.PARTICLE_WILDCARD) {
             XSCMLeaf leaf = (XSCMLeaf)node;
@@ -343,6 +350,9 @@ public class CMBuilder {
         }
         else if (type == XSParticleDecl.PARTICLE_MODELGROUP) {
             XSModelGroupImpl group = (XSModelGroupImpl)particle.fValue;
+            if (group.fCompositor == XSModelGroupImpl.MODELGROUP_CHOICE && group.fParticleCount == 0) {
+                return minOccurs == 0 ? null : new EmptyChoiceNode();
+            }
             if (group.fParticleCount == 1 && (minOccurs != 1 || maxOccurs != 1)) {
                 return buildCompactSyntaxTree2(group.fParticles[0], minOccurs, maxOccurs);
             }
@@ -469,5 +479,24 @@ public class CMBuilder {
             }
         }
         return true;
+    }
+
+    /** A required empty choice has no positions and does not accept empty input. */
+    private static final class EmptyChoiceNode extends CMNode {
+        EmptyChoiceNode() {
+            super(XSParticleDecl.PARTICLE_EMPTY);
+        }
+
+        public boolean isNullable() {
+            return false;
+        }
+
+        protected void calcFirstPos(CMStateSet positions) {
+            positions.zeroBits();
+        }
+
+        protected void calcLastPos(CMStateSet positions) {
+            positions.zeroBits();
+        }
     }
 }

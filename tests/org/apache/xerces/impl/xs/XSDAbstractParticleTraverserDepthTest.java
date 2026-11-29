@@ -26,6 +26,9 @@ import javax.xml.validation.SchemaFactory;
 
 import junit.framework.TestCase;
 
+import org.apache.xerces.impl.xs.models.CMBuilder;
+import org.apache.xerces.impl.xs.models.CMNodeFactory;
+
 /**
  * Tests that deeply nested schema particles do not exhaust the stack.
  */
@@ -39,6 +42,41 @@ public class XSDAbstractParticleTraverserDepthTest extends TestCase {
 
     public void testDeeplyNestedChoicesDoNotOverflowStack() throws Exception {
         assertNotNull(newSchema(nestedModelGroupSchema("choice", DEPTH)));
+    }
+
+    public void testContentModelBuilderSkipsDeepSingleChildGroups() {
+        XSParticleDecl leaf = new XSParticleDecl();
+        leaf.fType = XSParticleDecl.PARTICLE_ELEMENT;
+        leaf.fValue = new XSElementDecl();
+        XSParticleDecl particle = leaf;
+        for (int i = 0; i < 12000; i++) {
+            short compositor = i % 2 == 0
+                    ? XSModelGroupImpl.MODELGROUP_SEQUENCE : XSModelGroupImpl.MODELGROUP_CHOICE;
+            particle = group(compositor, particle);
+        }
+
+        XSComplexTypeDecl type = new XSComplexTypeDecl();
+        type.fContentType = XSComplexTypeDecl.CONTENTTYPE_ELEMENT;
+        type.fParticle = particle;
+        CMBuilder builder = new CMBuilder(new CMNodeFactory());
+        assertNotNull(builder.getContentModel(type, false));
+
+        // A repeated group with multiple children uses the expanded syntax tree.
+        XSParticleDecl repeated = group(XSModelGroupImpl.MODELGROUP_SEQUENCE, particle, leaf);
+        repeated.fMaxOccurs = 2;
+        type.fParticle = repeated;
+        assertNotNull(builder.getContentModel(type, false));
+    }
+
+    private static XSParticleDecl group(short compositor, XSParticleDecl... children) {
+        XSModelGroupImpl model = new XSModelGroupImpl();
+        model.fCompositor = compositor;
+        model.fParticles = children;
+        model.fParticleCount = children.length;
+        XSParticleDecl particle = new XSParticleDecl();
+        particle.fType = XSParticleDecl.PARTICLE_MODELGROUP;
+        particle.fValue = model;
+        return particle;
     }
 
     private static Schema newSchema(String xsd) throws Exception {

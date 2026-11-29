@@ -838,15 +838,17 @@ Authors:
        <formatter type="brief"/>
      </junit>
 
-    <junit fork="yes"
+    <junit fork="yes" forkmode="perTest"
            haltonfailure="no"
            haltonerror="no"
            failureproperty="test.failed"
            errorproperty="test.failed"
            printsummary="off" showoutput="false">
         <classpath refid="test.classpath"/>
-        <test name="schema.config.SurrogatePairLengthTest" todir="${test.reports.dir}"/>
-        <formatter type="brief"/>
+        <!-- This suite changes JVM-wide JAXP properties. -->
+        <test name="jaxp.JAXPSecureProcessingTest" todir="test-reports"/>
+        <test name="schema.config.SurrogatePairLengthTest" todir="test-reports"/>
+        <formatter type="brief" usefile="false"/>
     </junit>
 
     <concat xmlns:if="ant:if" if:set="test.failed">

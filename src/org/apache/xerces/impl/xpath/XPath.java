@@ -301,8 +301,7 @@ public class XPath {
                     break;
                 }
                 default:
-                    // we should have covered all the tokens that we can possibly see. 
-                    throw new InternalError();
+                    throw new XPathException("c-general-xpath");
             }
         }
         
@@ -1354,6 +1353,7 @@ public class XPath {
                 //                  | NameTest | NodeType | Operator | FunctionName
                 //                  | AxisName | Literal | Number | VariableReference
                 //
+                final int tokenOffset = currentOffset;
                 byte chartype = (ch >= 0x80) ? CHARTYPE_NONASCII : fASCIICharMap[ch];
                 switch (chartype) {
                 case CHARTYPE_OPEN_PAREN:       // '('
@@ -1822,6 +1822,9 @@ public class XPath {
                     if (isAxisName ||
                         (ch == ':' && currentOffset + 1 < endOffset &&
                          data.charAt(currentOffset + 1) == ':')) {
+                        if (prefixHandle != XMLSymbols.EMPTY_STRING) {
+                            return false;
+                        }
                         if (nameHandle == fAncestorSymbol) {
                             addToken(tokens, XPath.Tokens.EXPRTOKEN_AXISNAME_ANCESTOR);
                         } else if (nameHandle == fAncestorOrSelfSymbol) {
@@ -1884,6 +1887,10 @@ public class XPath {
                 default:
                     // CHARTYPE_INVALID or CHARTYPE_OTHER
                     // We're not expecting to find either of these in a valid expression.
+                    return false;
+                }
+                // Each successful iteration must consume input.
+                if (currentOffset <= tokenOffset) {
                     return false;
                 }
             }

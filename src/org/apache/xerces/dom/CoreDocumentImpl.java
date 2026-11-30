@@ -1894,6 +1894,7 @@ extends ParentNode implements Document  {
             }
         }
         
+        CoreDocumentImpl sourceDocument = node.ownerDocument();
         switch (node.getNodeType()) {
             case ATTRIBUTE_NODE: {
                 AttrImpl attr = (AttrImpl) node;
@@ -1988,12 +1989,38 @@ extends ParentNode implements Document  {
             }
         }
 
+        if (sourceDocument != null && sourceDocument != this && sourceDocument.userData != null) {
+            // The root's table has already been installed in the target document.
+            sourceDocument.userData.remove(node);
+            transferAdoptedUserData(node, sourceDocument);
+        }
+
 		//DOM L3 Core CR
 		//http://www.w3.org/TR/2003/CR-DOM-Level-3-Core-20031107/core.html#UserDataHandler-ADOPTED
 		if(userData != null)
 			callUserDataHandlers(source, null, UserDataHandler.NODE_ADOPTED,userData);
 
         return node;
+    }
+
+    private void transferAdoptedUserData(NodeImpl node, CoreDocumentImpl sourceDocument) {
+        Hashtable data = (Hashtable) sourceDocument.userData.remove(node);
+        if (data != null) {
+            setUserDataTable(node, data);
+        }
+
+        if (node.hasAttributes()) {
+            NamedNodeMap attributes = node.getAttributes();
+            for (int i = 0; i < attributes.getLength(); i++) {
+                transferAdoptedUserData((NodeImpl) attributes.item(i), sourceDocument);
+            }
+        }
+        // Leave attributes with an unmaterialized string value in that form.
+        if (node.getNodeType() != ATTRIBUTE_NODE || !node.hasStringValue()) {
+            for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+                transferAdoptedUserData((NodeImpl) child, sourceDocument);
+            }
+        }
     }
 
     /**

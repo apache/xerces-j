@@ -112,6 +112,10 @@ public class XSConstraints {
      * of {restriction, extension}.B
      */
     public static boolean checkTypeDerivationOk(XSTypeDefinition derived, XSTypeDefinition base, short block) {
+        if (hasCircularBaseType(derived)) {
+            return false;
+        }
+
         // if derived is anyType, then it's valid only if base is anyType too
         if (derived == SchemaGrammar.fAnyType)
             return derived == base;
@@ -146,6 +150,10 @@ public class XSConstraints {
      * given a subset of {restriction, extension}.
      */
     public static boolean checkSimpleDerivationOk(XSSimpleType derived, XSTypeDefinition base, short block) {
+        if (hasCircularBaseType(derived)) {
+            return false;
+        }
+
         // if derived is anySimpleType, then it's valid only if the base
         // is ur-type
         if (derived == SchemaGrammar.fAnySimpleType) {
@@ -171,10 +179,35 @@ public class XSConstraints {
      * given a subset of {restriction, extension}.
      */
     public static boolean checkComplexDerivationOk(XSComplexTypeDecl derived, XSTypeDefinition base, short block) {
+        if (hasCircularBaseType(derived)) {
+            return false;
+        }
+
         // if derived is anyType, then it's valid only if base is anyType too
         if (derived == SchemaGrammar.fAnyType)
             return derived == base;
         return checkComplexDerivation((XSComplexTypeDecl)derived, base, block);
+    }
+
+    static boolean hasCircularBaseType(XSTypeDefinition type) {
+        XSTypeDefinition slow = type;
+        XSTypeDefinition fast = type;
+        while (true) {
+            fast = derivationBase(derivationBase(fast));
+            if (fast == null) {
+                return false;
+            }
+            slow = derivationBase(slow);
+            if (slow == fast) {
+                return true;
+            }
+        }
+    }
+
+    private static XSTypeDefinition derivationBase(XSTypeDefinition type) {
+        // The built-in ur-types terminate a derivation chain.
+        return type == null || type == SchemaGrammar.fAnyType || type == SchemaGrammar.fAnySimpleType
+                ? null : type.getBaseType();
     }
 
     /**

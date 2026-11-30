@@ -18,6 +18,7 @@
 package org.apache.xerces.impl.xs;
 
 import java.util.Hashtable;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Vector;
 
@@ -101,8 +102,18 @@ public class SubstitutionGroupHandler {
 
         // 2.2 There is a chain of {substitution group affiliation}s from D to C, that is, either D's {substitution group affiliation} is C, or D's {substitution group affiliation}'s {substitution group affiliation} is C, or . . .
         XSElementDecl subGroup = element.fSubGroup;
+        XSElementDecl fast = subGroup;
         while (subGroup != null && subGroup != exemplar) {
             subGroup = subGroup.fSubGroup;
+            if (fast != null && fast.fSubGroup != null) {
+                fast = fast.fSubGroup.fSubGroup;
+                if (fast != null && fast == subGroup) {
+                    return false;
+                }
+            }
+            else {
+                fast = null;
+            }
         }
 
         if (subGroup == null) {
@@ -117,6 +128,9 @@ public class SubstitutionGroupHandler {
     
     private boolean typeDerivationOK(XSTypeDefinition derived, XSTypeDefinition base, short blockingConstraint) {
         
+        if (XSConstraints.hasCircularBaseType(derived)) {
+            return false;
+        }
         short devMethod = 0, blockConstraint = blockingConstraint;
 
         // "derived" should be derived from "base"
@@ -235,7 +249,7 @@ public class SubstitutionGroupHandler {
         
         // Otherwise, get all potential sub group elements
         // (without considering "block" on this element
-        OneSubGroup[] groupB = getSubGroupB(element, new OneSubGroup());
+        OneSubGroup[] groupB = getSubGroupB(element, new OneSubGroup(), new IdentityHashMap());
         int len = groupB.length, rlen = 0;
         XSElementDecl[] ret = new XSElementDecl[len];
         // For each of such elements, check whether the derivation methods
@@ -257,7 +271,8 @@ public class SubstitutionGroupHandler {
     }
 
     // Get potential sub group element (without considering "block")
-    private OneSubGroup[] getSubGroupB(XSElementDecl element, OneSubGroup methods) {
+    private OneSubGroup[] getSubGroupB(XSElementDecl element, OneSubGroup methods,
+            IdentityHashMap active) {
         Object subGroup = fSubGroupsB.get(element);
 
         // substitution group for this one is empty
@@ -271,6 +286,7 @@ public class SubstitutionGroupHandler {
             return (OneSubGroup[])subGroup;
         
         // we only have the *direct* substitutions
+        active.put(element, Boolean.TRUE);
         Vector group = (Vector)subGroup, newGroup = new Vector();
         OneSubGroup[] group1;
         // then for each of the direct substitutions, get its substitution
@@ -279,7 +295,7 @@ public class SubstitutionGroupHandler {
         for (int i = group.size()-1, j; i >= 0; i--) {
             // Check whether this element is blocked. If so, ignore it.
             XSElementDecl sub = (XSElementDecl)group.elementAt(i);
-            if (!getDBMethods(sub.fType, element.fType, methods))
+            if (active.containsKey(sub) || !getDBMethods(sub.fType, element.fType, methods))
                 continue;
             // Remember derivation methods and blocks from the types
             dMethod = methods.dMethod;
@@ -287,7 +303,7 @@ public class SubstitutionGroupHandler {
             // Add this one to potential group
             newGroup.addElement(new OneSubGroup(sub, methods.dMethod, methods.bMethod));
             // Get potential group for this element
-            group1 = getSubGroupB(sub, methods);
+            group1 = getSubGroupB(sub, methods, active);
             for (j = group1.length-1; j >= 0; j--) {
                 // For each of them, check whether it's blocked (by type)
                 dSubMethod = (short)(dMethod | group1[j].dMethod);
@@ -304,6 +320,7 @@ public class SubstitutionGroupHandler {
             ret[i] = (OneSubGroup)newGroup.elementAt(i);
         }
         // Store the potential sub group
+        active.remove(element);
         fSubGroupsB.put(element, ret);
         
         return ret;
@@ -311,6 +328,9 @@ public class SubstitutionGroupHandler {
 
     private boolean getDBMethods(XSTypeDefinition typed, XSTypeDefinition typeb,
                                  OneSubGroup methods) {
+        if (XSConstraints.hasCircularBaseType(typed)) {
+            return false;
+        }
         short dMethod = 0, bMethod = 0;
         while (typed != typeb && typed != SchemaGrammar.fAnyType) {
             if (typed.getTypeCategory() == XSTypeDefinition.COMPLEX_TYPE)

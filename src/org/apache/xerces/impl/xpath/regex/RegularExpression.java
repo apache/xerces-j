@@ -512,7 +512,7 @@ public class RegularExpression implements java.io.Serializable {
             } else {
                 Op.ChildOp op;
                 if (tok.type == Token.NONGREEDYCLOSURE) {
-                    op = Op.createNonGreedyClosure();
+                    op = Op.createNonGreedyClosure(this.numberOfClosures++);
                 } else {                        // Token.CLOSURE
                     op = Op.createClosure(this.numberOfClosures++);
                 }
@@ -1277,6 +1277,16 @@ public class RegularExpression implements java.io.Serializable {
                     break;
 
                 case Op.NONGREEDYCLOSURE:
+                    if (retValue < 0) {
+                        final int id = op.getData();
+                        if (!con.closureContexts[id].contains(offset)) {
+                            con.closureContexts[id].addOffset(offset);
+                            op = op.getChild();
+                            returned = false;
+                        }
+                    }
+                    break;
+
                 case Op.NONGREEDYQUESTION:
                     if (retValue < 0) {
                         op = op.getChild();

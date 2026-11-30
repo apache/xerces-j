@@ -76,9 +76,9 @@ class Op {
         if (Op.COUNT)  Op.nofinstances ++;
         return new ModifierOp(Op.CLOSURE, id, -1);
     }
-    static ChildOp createNonGreedyClosure() {
+    static ChildOp createNonGreedyClosure(int id) {
         if (Op.COUNT)  Op.nofinstances ++;
-        return new ChildOp(Op.NONGREEDYCLOSURE);
+        return new ModifierOp(Op.NONGREEDYCLOSURE, id, -1);
     }
     static ChildOp createQuestion(boolean nongreedy) {
         if (Op.COUNT)  Op.nofinstances ++;

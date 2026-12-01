@@ -2908,7 +2908,7 @@ public class XMLEntityManager
         }
 
         /** Returns whether an encoding declaration agrees with the byte order mark. */
-        public boolean isEncodingCompatibleWithBOM(String encoding) {
+        boolean isEncodingCompatibleWithBOM(String encoding) {
             if (encodingDeterminedByBOM == null) {
                 return true;
             }

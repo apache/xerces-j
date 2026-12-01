@@ -17,8 +17,8 @@
 
 package org.apache.xerces.impl.dtd;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
@@ -243,11 +243,11 @@ public class XMLDTDProcessor
     /** DTD element declaration name. */
     private String fDTDElementDeclName = null;
 
-    /** Mixed element type "hash". */
-    private final ArrayList fMixedElementTypes = new ArrayList();
+    /** Mixed element types. */
+    private final HashSet fMixedElementTypes = new HashSet();
 
     /** Element declarations in DTD. */
-    private final ArrayList fDTDElementDecls = new ArrayList();
+    private final HashSet fDTDElementDecls = new HashSet();
 
     // to check for duplicate ID or ANNOTATION attribute declare in
     // ATTLIST, and misc VCs
@@ -762,14 +762,11 @@ public class XMLDTDProcessor
 
         //check VC: Unique Element Declaration
         if (fValidation) {
-            if (fDTDElementDecls.contains(name)) {
+            if (!fDTDElementDecls.add(name)) {
                 fErrorReporter.reportError(XMLMessageFormatter.XML_DOMAIN,
                                            "MSG_ELEMENT_ALREADY_DECLARED",
                                            new Object[]{ name},
                                            XMLErrorReporter.SEVERITY_ERROR);
-            }
-            else {
-                fDTDElementDecls.add(name);
             }
         }
 
@@ -1492,14 +1489,11 @@ public class XMLDTDProcessor
 
         // check VC: No duplicate Types, in a single mixed-content declaration
         if (fMixed && fValidation) {
-            if (fMixedElementTypes.contains(elementName)) {
+            if (!fMixedElementTypes.add(elementName)) {
                 fErrorReporter.reportError(XMLMessageFormatter.XML_DOMAIN,
                                            "DuplicateTypeInMixedContent",
                                            new Object[]{fDTDElementDeclName, elementName},
                                            XMLErrorReporter.SEVERITY_ERROR);
-            }
-            else {
-                fMixedElementTypes.add(elementName);
             }
         }
 

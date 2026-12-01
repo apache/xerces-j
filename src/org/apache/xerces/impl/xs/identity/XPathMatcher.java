@@ -371,37 +371,31 @@ public class XPathMatcher {
                                "element={"+element+"},"+
                                ")");
         }
+        boolean matchedElement = false;
         for (int i = 0; i < fLocationPaths.length; i++) {
-            // go back a step
             fCurrentStep[i] = fStepIndexes[i].pop();
 
-            // don't do anything, if not matching
             if (fNoMatchDepth[i] > 0) {
                 fNoMatchDepth[i]--;
             }
-
-            // signal match, if appropriate
             else {
-                int j = 0;
-                for(; j < i && ((fMatched[j] & MATCHED) != MATCHED); j++);
-                if ((j < i) || (fMatched[j] == 0)) {
-                    continue;
+                // fMatched stores a single state value. Exact comparison deliberately
+                // excludes attribute matches and descendant matches from an ancestor.
+                if (fMatched[i] == MATCHED || fMatched[i] == MATCHED_DESCENDANT) {
+                    matchedElement = true;
                 }
-                if ((fMatched[j] & MATCHED_ATTRIBUTE) == MATCHED_ATTRIBUTE) {
-                    fMatched[i] = 0;
-                    continue;
-                }
-                // only certain kinds of matchers actually
-                // match element content.  This permits
-                // them a way to override this to do nothing
-                // and hopefully save a few operations.
-                handleContent(type, nillable, value, valueType, itemValueType);
+                // Reset each branch independently, including overlapping matches.
                 fMatched[i] = 0;
             }
 
             if (DEBUG_STACK) {
                 System.out.println(toString()+": "+fStepIndexes[i]);
             }
+        }
+
+        // A union can select the same element through several branches.
+        if (matchedElement) {
+            handleContent(type, nillable, value, valueType, itemValueType);
         }
 
     } // endElement(QName)

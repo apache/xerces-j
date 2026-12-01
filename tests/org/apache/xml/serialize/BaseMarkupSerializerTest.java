@@ -6,7 +6,7 @@
  * (the "License"); you may not use this file except in compliance with
  * the License.  You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,17 +17,23 @@
 
 package org.apache.xml.serialize;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.Writer;
 
 import junit.framework.TestCase;
 
+import org.apache.xerces.dom.DocumentImpl;
+
 import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
 
-public class BaseMarkupSerializerTest extends TestCase {
+import org.w3c.dom.Document;
+import org.w3c.dom.DocumentFragment;
 
+public class BaseMarkupSerializerTest extends TestCase {
+  
     public void testEndDocumentReportsIndentingWriterFailure() throws Exception {
         final IOException failure = new IOException("Simulated output failure");
         Writer writer = new Writer() {
@@ -51,5 +57,24 @@ public class BaseMarkupSerializerTest extends TestCase {
         catch (SAXException e) {
             assertSame(failure, e.getCause());
         }
+    }
+
+    public void testTextSerializerUsesOutputFormatEncoding() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        OutputFormat format = new OutputFormat(Method.TEXT, "ISO-8859-1", false);
+
+        DOMSerializer serializer = (DOMSerializer) SerializerFactory
+                .getSerializerFactory(Method.TEXT)
+                .makeSerializer(out, format);
+
+        Document document = new DocumentImpl();
+        DocumentFragment fragment = document.createDocumentFragment();
+        fragment.appendChild(document.createTextNode("\u00e9"));
+
+        serializer.serialize(fragment);
+
+        byte[] bytes = out.toByteArray();
+        assertEquals("unexpected number of bytes", 1, bytes.length);
+        assertEquals("unexpected first byte", 0xE9, bytes[0] & 0xFF);
     }
 }

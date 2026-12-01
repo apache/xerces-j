@@ -140,6 +140,7 @@ public class CMBuilder {
     //    binary tree: (((a,b),c),...) or (((a|b)|c)|...)
     // 4. make sure each leaf node (XSCMLeaf) has a distinct position
     private CMNode buildSyntaxTree(XSParticleDecl particle, boolean forUPA) {
+        particle = unwrapSingleChildGroups(particle);
 
         int maxOccurs = particle.fMaxOccurs;
         int minOccurs = particle.fMinOccurs;
@@ -330,6 +331,7 @@ public class CMBuilder {
     // for building the syntax tree is chosen over buildSyntaxTree() when 
     // useRepeatingLeafNodes() returns true.
     private CMNode buildCompactSyntaxTree(XSParticleDecl particle) {
+        particle = unwrapSingleChildGroups(particle);
         int maxOccurs = particle.fMaxOccurs;
         int minOccurs = particle.fMinOccurs;
         short type = particle.fType;
@@ -418,11 +420,31 @@ public class CMBuilder {
         return nodeRet;
     }
     
+    /**
+     * A sequence or choice of one particle has the same content model as its
+     * child when the group occurs exactly once. Skip chains of these groups
+     * without using the call stack.
+     */
+    private XSParticleDecl unwrapSingleChildGroups(XSParticleDecl particle) {
+        while (particle.fType == XSParticleDecl.PARTICLE_MODELGROUP &&
+                particle.fMinOccurs == 1 && particle.fMaxOccurs == 1) {
+            XSModelGroupImpl group = (XSModelGroupImpl) particle.fValue;
+            if (group.fParticleCount != 1 ||
+                    (group.fCompositor != XSModelGroupImpl.MODELGROUP_SEQUENCE &&
+                     group.fCompositor != XSModelGroupImpl.MODELGROUP_CHOICE)) {
+                break;
+            }
+            particle = group.fParticles[0];
+        }
+        return particle;
+    }
+
     // This method checks if this particle can be transformed into a compact syntax
     // tree containing compound leaf nodes which carry occurence information. Currently
     // it returns true if each model group has minOccurs/maxOccurs == 1 or 
     // contains only one element/wildcard particle with minOccurs/maxOccurs == 1.
     private boolean useRepeatingLeafNodes(XSParticleDecl particle) {
+        particle = unwrapSingleChildGroups(particle);
         int maxOccurs = particle.fMaxOccurs;
         int minOccurs = particle.fMinOccurs;
         short type = particle.fType;

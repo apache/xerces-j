@@ -512,7 +512,7 @@ public class RegularExpression implements java.io.Serializable {
             } else {
                 Op.ChildOp op;
                 if (tok.type == Token.NONGREEDYCLOSURE) {
-                    op = Op.createNonGreedyClosure();
+                    op = Op.createNonGreedyClosure(this.numberOfClosures++);
                 } else {                        // Token.CLOSURE
                     op = Op.createClosure(this.numberOfClosures++);
                 }
@@ -1152,6 +1152,18 @@ public class RegularExpression implements java.io.Serializable {
                     break;
 
                 case Op.NONGREEDYCLOSURE:
+                    {
+                        final int id = op.getData();
+                        if (con.closureContexts[id].contains(offset)) {
+                            returned = true;
+                            break;
+                        }
+                        opStack.push(op);
+                        dataStack.push(offset);
+                        op = op.next;
+                    }
+                    break;
+
                 case Op.NONGREEDYQUESTION:
                     {
                         opStack.push(op);
@@ -1277,6 +1289,22 @@ public class RegularExpression implements java.io.Serializable {
                     break;
 
                 case Op.NONGREEDYCLOSURE:
+                    if (retValue < 0) {
+                        final int id = op.getData();
+                        if (!con.closureContexts[id].contains(offset)) {
+                            con.closureContexts[id].addOffset(offset);
+                            opStack.push(Op.createNonGreedyClosureMarker(id));
+                            dataStack.push(offset);
+                            op = op.getChild();
+                            returned = false;
+                        }
+                    }
+                    break;
+
+                case Op.NONGREEDYCLOSURE_MARKER:
+                    con.closureContexts[op.getData()].removeOffset(offset);
+                    break;
+
                 case Op.NONGREEDYQUESTION:
                     if (retValue < 0) {
                         op = op.getChild();
@@ -1919,37 +1947,22 @@ public class RegularExpression implements java.io.Serializable {
 
     static final class ClosureContext {
         
-        int[] offsets = new int[4];
-        int currentIndex = 0;
+        private final java.util.HashSet offsets = new java.util.HashSet();
         
         boolean contains(int offset) {
-            for (int i=0; i<currentIndex;++i) {
-                if (offsets[i] == offset) {
-                    return true;
-                }
-            }
-            return false;
+            return offsets.contains(Integer.valueOf(offset));
         }
         
         void reset() {
-            currentIndex = 0;
+            offsets.clear();
         }
 
         void addOffset(int offset) {
-            // We do not check for duplicates, caller is responsible for that
-            if (currentIndex == offsets.length) {
-                offsets = expandOffsets();
-            }
-            offsets[currentIndex++] = offset;
+            offsets.add(Integer.valueOf(offset));
         }
-        
-        private int[] expandOffsets() {
-            final int len = offsets.length;
-            final int newLen = len << 1;
-            int[] newOffsets = new int[newLen];
-            
-            System.arraycopy(offsets, 0, newOffsets, 0, currentIndex);
-            return newOffsets;
+
+        void removeOffset(int offset) {
+            offsets.remove(Integer.valueOf(offset));
         }
     }
     

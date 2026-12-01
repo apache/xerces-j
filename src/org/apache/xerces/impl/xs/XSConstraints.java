@@ -19,6 +19,7 @@ package org.apache.xerces.impl.xs;
 
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.Vector;
 
 import org.apache.xerces.impl.XMLErrorReporter;
@@ -112,10 +113,6 @@ public class XSConstraints {
      * of {restriction, extension}.B
      */
     public static boolean checkTypeDerivationOk(XSTypeDefinition derived, XSTypeDefinition base, short block) {
-        if (hasCircularBaseType(derived)) {
-            return false;
-        }
-
         // if derived is anyType, then it's valid only if base is anyType too
         if (derived == SchemaGrammar.fAnyType)
             return derived == base;
@@ -150,10 +147,6 @@ public class XSConstraints {
      * given a subset of {restriction, extension}.
      */
     public static boolean checkSimpleDerivationOk(XSSimpleType derived, XSTypeDefinition base, short block) {
-        if (hasCircularBaseType(derived)) {
-            return false;
-        }
-
         // if derived is anySimpleType, then it's valid only if the base
         // is ur-type
         if (derived == SchemaGrammar.fAnySimpleType) {
@@ -179,35 +172,10 @@ public class XSConstraints {
      * given a subset of {restriction, extension}.
      */
     public static boolean checkComplexDerivationOk(XSComplexTypeDecl derived, XSTypeDefinition base, short block) {
-        if (hasCircularBaseType(derived)) {
-            return false;
-        }
-
         // if derived is anyType, then it's valid only if base is anyType too
         if (derived == SchemaGrammar.fAnyType)
             return derived == base;
         return checkComplexDerivation((XSComplexTypeDecl)derived, base, block);
-    }
-
-    static boolean hasCircularBaseType(XSTypeDefinition type) {
-        XSTypeDefinition slow = type;
-        XSTypeDefinition fast = type;
-        while (true) {
-            fast = derivationBase(derivationBase(fast));
-            if (fast == null) {
-                return false;
-            }
-            slow = derivationBase(slow);
-            if (slow == fast) {
-                return true;
-            }
-        }
-    }
-
-    private static XSTypeDefinition derivationBase(XSTypeDefinition type) {
-        // The built-in ur-types terminate a derivation chain.
-        return type == null || type == SchemaGrammar.fAnyType || type == SchemaGrammar.fAnySimpleType
-                ? null : type.getBaseType();
     }
 
     /**
@@ -216,6 +184,11 @@ public class XSConstraints {
      *       introduced for public use, which will call this method.
      */
     private static boolean checkSimpleDerivation(XSSimpleType derived, XSSimpleType base, short block) {
+        return checkSimpleDerivation(derived, base, block, new IdentityHashMap());
+    }
+
+    private static boolean checkSimpleDerivation(XSSimpleType derived, XSSimpleType base, short block,
+            IdentityHashMap checked) {
         // 1 They are the same type definition.
         if (derived == base)
             return true;
@@ -233,9 +206,14 @@ public class XSConstraints {
         if (directBase == base)
             return true;
 
+        if (checked.put(derived, Boolean.TRUE) != null)
+            return false;
+
+        try {
+
         // 2.2.2 D's base type definition is not the simple ur-type definition and is validly derived from B given the subset, as defined by this constraint.
         if (directBase != SchemaGrammar.fAnySimpleType &&
-                checkSimpleDerivation(directBase, base, block)) {
+                checkSimpleDerivation(directBase, base, block, checked)) {
             return true;
         }
 
@@ -252,12 +230,16 @@ public class XSConstraints {
             int subUnionSize = subUnionMemberDV.getLength();
             for (int i=0; i<subUnionSize; i++) {
                 base = (XSSimpleType)subUnionMemberDV.item(i);
-                if (checkSimpleDerivation(derived, base, block))
+                if (checkSimpleDerivation(derived, base, block, checked))
                     return true;
             }
         }
 
         return false;
+        }
+        finally {
+            checked.remove(derived);
+        }
     }
 
     /**
@@ -266,6 +248,11 @@ public class XSConstraints {
      *       which will call this method.
      */
     private static boolean checkComplexDerivation(XSComplexTypeDecl derived, XSTypeDefinition base, short block) {
+        return checkComplexDerivation(derived, base, block, new IdentityHashMap());
+    }
+
+    private static boolean checkComplexDerivation(XSComplexTypeDecl derived, XSTypeDefinition base, short block,
+            IdentityHashMap checked) {
         // 2.1 B and D must be the same type definition.
         if (derived == base)
             return true;
@@ -280,6 +267,11 @@ public class XSConstraints {
         if (directBase == base)
             return true;
 
+        if (checked.put(derived, Boolean.TRUE) != null)
+            return false;
+
+        try {
+
         // 2.3 All of the following must be true:
         // 2.3.1 D's {base type definition} must not be the ur-type definition.
         if (directBase == SchemaGrammar.fAnyType ||
@@ -290,7 +282,7 @@ public class XSConstraints {
         // 2.3.2 The appropriate case among the following must be true:
         // 2.3.2.1 If D's {base type definition} is complex, then it must be validly derived from B given the subset as defined by this constraint.
         if (directBase.getTypeCategory() == XSTypeDefinition.COMPLEX_TYPE)
-            return checkComplexDerivation((XSComplexTypeDecl)directBase, base, block);
+            return checkComplexDerivation((XSComplexTypeDecl)directBase, base, block, checked);
 
         // 2.3.2.2 If D's {base type definition} is simple, then it must be validly derived from B given the subset as defined in Type Derivation OK (Simple) (3.14.6).
         if (directBase.getTypeCategory() == XSTypeDefinition.SIMPLE_TYPE) {
@@ -308,6 +300,10 @@ public class XSConstraints {
         }
 
         return false;
+        }
+        finally {
+            checked.remove(derived);
+        }
     }
 
     /**

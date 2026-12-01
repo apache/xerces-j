@@ -127,11 +127,8 @@ public class SubstitutionGroupHandler {
     }
     
     private boolean typeDerivationOK(XSTypeDefinition derived, XSTypeDefinition base, short blockingConstraint) {
-        
-        if (XSConstraints.hasCircularBaseType(derived)) {
-            return false;
-        }
         short devMethod = 0, blockConstraint = blockingConstraint;
+        XSTypeDefinition fast = derived;
 
         // "derived" should be derived from "base"
         // add derivation methods of derived types to devMethod;
@@ -149,6 +146,10 @@ public class SubstitutionGroupHandler {
             // whose base type should be anyType
             if (type == null) {
                 type = SchemaGrammar.fAnyType;
+            }
+            fast = nextBaseType(nextBaseType(fast));
+            if (fast == type && type != base) {
+                return false;
             }
             if (type.getTypeCategory() == XSTypeDefinition.COMPLEX_TYPE) {
                 blockConstraint |= ((XSComplexTypeDecl)type).fBlock;
@@ -328,10 +329,8 @@ public class SubstitutionGroupHandler {
 
     private boolean getDBMethods(XSTypeDefinition typed, XSTypeDefinition typeb,
                                  OneSubGroup methods) {
-        if (XSConstraints.hasCircularBaseType(typed)) {
-            return false;
-        }
         short dMethod = 0, bMethod = 0;
+        XSTypeDefinition fast = typed;
         while (typed != typeb && typed != SchemaGrammar.fAnyType) {
             if (typed.getTypeCategory() == XSTypeDefinition.COMPLEX_TYPE)
                 dMethod |= ((XSComplexTypeDecl)typed).fDerivedBy;
@@ -342,6 +341,9 @@ public class SubstitutionGroupHandler {
             // whose base type should be anyType
             if (typed == null)
                 typed = SchemaGrammar.fAnyType;
+            fast = nextBaseType(nextBaseType(fast));
+            if (fast == typed && typed != typeb)
+                return false;
             if (typed.getTypeCategory() == XSTypeDefinition.COMPLEX_TYPE)
                 bMethod |= ((XSComplexTypeDecl)typed).fBlock;
         }
@@ -353,6 +355,14 @@ public class SubstitutionGroupHandler {
         methods.dMethod = dMethod;
         methods.bMethod = bMethod;
         return true;
+    }
+
+    private static XSTypeDefinition nextBaseType(XSTypeDefinition type) {
+        if (type == null || type == SchemaGrammar.fAnyType) {
+            return SchemaGrammar.fAnyType;
+        }
+        XSTypeDefinition base = type.getBaseType();
+        return base == null ? SchemaGrammar.fAnyType : base;
     }
 
     // Record the information about how one element substitute another one

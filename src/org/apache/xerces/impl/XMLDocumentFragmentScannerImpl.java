@@ -663,7 +663,12 @@ public class XMLDocumentFragmentScannerImpl
 
         // set encoding on reader
         if (encoding != null && !fEntityScanner.fCurrentEntity.isEncodingExternallySpecified()) {
-            fEntityScanner.setEncoding(encoding);
+            if (!fEntityScanner.fCurrentEntity.isEncodingCompatibleWithBOM(encoding)) {
+                reportFatalError("EncodingMismatch", new Object[] {encoding});
+            }
+            else {
+                fEntityScanner.setEncoding(encoding);
+            }
         }
 
     } // scanXMLDeclOrTextDecl(boolean)

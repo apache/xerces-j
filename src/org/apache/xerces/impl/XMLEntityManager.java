@@ -2912,12 +2912,19 @@ public class XMLEntityManager
             if (encodingDeterminedByBOM == null) {
                 return true;
             }
-            if (encodingDeterminedByBOM.equalsIgnoreCase(encoding)) {
+            String canonicalEncoding = encoding;
+            if (XMLEntityManager.this.fAllowJavaEncodings) {
+                String ianaEncoding = EncodingMap.getJava2IANAMapping(encoding);
+                if (ianaEncoding != null) {
+                    canonicalEncoding = ianaEncoding;
+                }
+            }
+            if (encodingDeterminedByBOM.equalsIgnoreCase(canonicalEncoding)) {
                 return true;
             }
             return encodingDeterminedByBOM.startsWith("UTF-16")
-                    && ("UTF-16".equalsIgnoreCase(encoding)
-                        || "ISO-10646-UCS-2".equalsIgnoreCase(encoding));
+                    && ("UTF-16".equalsIgnoreCase(canonicalEncoding)
+                        || "ISO-10646-UCS-2".equalsIgnoreCase(canonicalEncoding));
         }
 
         /** Sets the encoding determined from a byte order mark. */

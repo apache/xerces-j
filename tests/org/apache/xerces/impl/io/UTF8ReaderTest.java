@@ -54,23 +54,6 @@ public class UTF8ReaderTest extends TestCase {
         reader.close();
     }
 
-    public void testPendingLowSurrogateAtEndOfStream() throws IOException {
-        byte[] bytes = "\uD866\uDF05".getBytes("UTF-8");
-        try (Reader reader = new UTF8Reader(new ByteArrayInputStream(bytes))) {
-            char[] buffer = {'!', '!', '!'};
-            assertEquals(1, reader.read(buffer, 1, 1));
-            assertEquals('\uD866', buffer[1]);
-            assertEquals('!', buffer[0]);
-            assertEquals('!', buffer[2]);
-            assertEquals(0, reader.read(buffer, 1, 0));
-            assertEquals('\uD866', buffer[1]);
-            assertEquals(1, reader.read(buffer, 1, 2));
-            assertEquals('\uDF05', buffer[1]);
-            assertEquals('!', buffer[2]);
-            assertEquals(-1, reader.read(buffer, 1, 2));
-        }
-    }
-
     public void testConsecutiveSupplementaryCharactersAcrossReads() throws IOException {
         String expected = "\uD866\uDF05\uD866\uDF05";
         try (Reader reader = new UTF8Reader(new ByteArrayInputStream(expected.getBytes("UTF-8")))) {
@@ -140,6 +123,23 @@ public class UTF8ReaderTest extends TestCase {
             assertEquals(1, reader.read(buffer, 2, 2));
             assertEquals('\uDC37', buffer[2]);
             assertEquals(-1, reader.read(buffer, 3, 1));
+        }
+    }
+    
+    public void testPendingLowSurrogate() throws IOException {
+        byte[] bytes = "\uD866\uDF05".getBytes("UTF-8");
+        try (Reader reader = new UTF8Reader(new ByteArrayInputStream(bytes))) {
+            char[] buffer = {'!', '!', '!'};
+            assertEquals(1, reader.read(buffer, 1, 1));
+            assertEquals('\uD866', buffer[1]);
+            assertEquals('!', buffer[0]);
+            assertEquals('!', buffer[2]);
+            assertEquals(0, reader.read(buffer, 1, 0));
+            assertEquals('\uD866', buffer[1]);
+            assertEquals(1, reader.read(buffer, 1, 2));
+            assertEquals('\uDF05', buffer[1]);
+            assertEquals('!', buffer[2]);
+            assertEquals(-1, reader.read(buffer, 1, 2));
         }
     }
 

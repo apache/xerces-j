@@ -2916,7 +2916,8 @@ public class XMLEntityManager
                 return true;
             }
             return encodingDeterminedByBOM.startsWith("UTF-16")
-                    && "UTF-16".equalsIgnoreCase(encoding);
+                    && ("UTF-16".equalsIgnoreCase(encoding)
+                        || "ISO-10646-UCS-2".equalsIgnoreCase(encoding));
         }
 
         /** Sets the encoding determined from a byte order mark. */

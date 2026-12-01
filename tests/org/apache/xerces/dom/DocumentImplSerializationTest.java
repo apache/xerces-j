@@ -22,7 +22,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Vector;
 
 import junit.framework.TestCase;
@@ -44,20 +43,16 @@ public class DocumentImplSerializationTest extends TestCase {
         SerializableListener listener = new SerializableListener();
         document.addEventListener(first, "event", listener, false);
         document.addEventListener(second, "event", listener, false);
-        ArrayList<DocumentImpl.LEntry> firstListeners = document.getEventListeners(first);
-        Vector<DocumentImpl.LEntry> legacyFirstListeners = new Vector<>();
-        legacyFirstListeners.add(firstListeners.get(0));
-        Vector<DocumentImpl.LEntry> legacySecondListeners = new Vector<>();
-        legacySecondListeners.add(firstListeners.get(0));
-        document.eventListeners.put(first, legacyFirstListeners);
-        document.eventListeners.put(second, legacySecondListeners);
+        Vector<DocumentImpl.LEntry> firstListeners = document.getEventListeners(first);
+        Vector<DocumentImpl.LEntry> secondListeners = document.getEventListeners(second);
+        secondListeners.set(0, firstListeners.get(0));
 
         DocumentImpl restored = roundTrip(document);
         ElementImpl restoredRoot = (ElementImpl) restored.getDocumentElement();
         ElementImpl restoredFirst = (ElementImpl) restoredRoot.getFirstChild();
         ElementImpl restoredSecond = (ElementImpl) restoredFirst.getNextSibling();
-        ArrayList<DocumentImpl.LEntry> restoredFirstListeners = restored.getEventListeners(restoredFirst);
-        ArrayList<DocumentImpl.LEntry> restoredSecondListeners = restored.getEventListeners(restoredSecond);
+        Vector<DocumentImpl.LEntry> restoredFirstListeners = restored.getEventListeners(restoredFirst);
+        Vector<DocumentImpl.LEntry> restoredSecondListeners = restored.getEventListeners(restoredSecond);
         DocumentImpl.LEntry firstEntry = restoredFirstListeners.get(0);
         DocumentImpl.LEntry secondEntry = restoredSecondListeners.get(0);
 

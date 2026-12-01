@@ -6,7 +6,7 @@
  * (the "License"); you may not use this file except in compliance with
  * the License.  You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,14 +18,46 @@
 package org.apache.xml.serialize;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.Writer;
 
 import junit.framework.TestCase;
 
 import org.apache.xerces.dom.DocumentImpl;
+
+import org.xml.sax.ContentHandler;
+import org.xml.sax.SAXException;
+import org.xml.sax.helpers.AttributesImpl;
+
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentFragment;
 
 public class BaseMarkupSerializerTest extends TestCase {
+  
+    public void testEndDocumentReportsIndentingWriterFailure() throws Exception {
+        final IOException failure = new IOException("Simulated output failure");
+        Writer writer = new Writer() {
+            public void write(char[] buffer, int offset, int length) {}
+            public void flush() throws IOException {
+                throw failure;
+            }
+            public void close() {}
+        };
+        OutputFormat format = new OutputFormat("xml", "UTF-8", true);
+        ContentHandler handler = new XMLSerializer(writer, format).asContentHandler();
+
+        handler.startDocument();
+        handler.startElement("", "root", "root", new AttributesImpl());
+        handler.endElement("", "root", "root");
+
+        try {
+            handler.endDocument();
+            fail("Expected endDocument to report the flush failure");
+        }
+        catch (SAXException e) {
+            assertSame(failure, e.getCause());
+        }
+    }
 
     public void testTextSerializerUsesOutputFormatEncoding() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();

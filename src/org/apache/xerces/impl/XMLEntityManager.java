@@ -993,6 +993,7 @@ public class XMLEntityManager
         String baseSystemId = xmlInputSource.getBaseSystemId();
         String encoding = xmlInputSource.getEncoding();
         final boolean encodingExternallySpecified = (encoding != null);
+        String encodingDeterminedByBOM = null;
         Boolean isBigEndian = null;
         fTempByteBuffer = null;
 
@@ -1066,6 +1067,9 @@ public class XMLEntityManager
                 if (count == 4) {
                     final EncodingInfo info = getEncodingInfo(b4, count);
                     encoding = info.autoDetectedEncoding;
+                    if (info.hasBOM) {
+                        encodingDeterminedByBOM = encoding;
+                    }
                     final String readerEncoding = info.readerEncoding;
                     isBigEndian = info.isBigEndian;
                     stream.reset();
@@ -1231,6 +1235,7 @@ public class XMLEntityManager
                 new XMLResourceIdentifierImpl(publicId, literalSystemId, baseSystemId, expandedSystemId),
                 stream, reader, fTempByteBuffer, encoding, literal, false, isExternal);
 		fCurrentEntity.setEncodingExternallySpecified(encodingExternallySpecified);
+        fCurrentEntity.setEncodingDeterminedByBOM(encodingDeterminedByBOM);
         fEntityScanner.setCurrentEntity(fCurrentEntity);
         fResourceIdentifier.setValues(publicId, literalSystemId, baseSystemId, expandedSystemId);
         return encoding;
@@ -2703,6 +2708,9 @@ public class XMLEntityManager
          * using a SAX InputSource or a DOM LSInput.
          */
         boolean externallySpecifiedEncoding = false;
+
+        /** Encoding determined from a byte order mark, if any. */
+        String encodingDeterminedByBOM;
         
         // version
         
@@ -2897,6 +2905,31 @@ public class XMLEntityManager
         /** Sets whether the encoding of this entity was externally specified. **/
         public void setEncodingExternallySpecified(boolean value) {
             externallySpecifiedEncoding = value;
+        }
+
+        /** Returns whether an encoding declaration agrees with the byte order mark. */
+        boolean isEncodingCompatibleWithBOM(String encoding) {
+            if (encodingDeterminedByBOM == null) {
+                return true;
+            }
+            String canonicalEncoding = encoding;
+            if (XMLEntityManager.this.fAllowJavaEncodings) {
+                String ianaEncoding = EncodingMap.getJava2IANAMapping(encoding);
+                if (ianaEncoding != null) {
+                    canonicalEncoding = ianaEncoding;
+                }
+            }
+            if (encodingDeterminedByBOM.equalsIgnoreCase(canonicalEncoding)) {
+                return true;
+            }
+            return encodingDeterminedByBOM.startsWith("UTF-16")
+                    && ("UTF-16".equalsIgnoreCase(canonicalEncoding)
+                        || "ISO-10646-UCS-2".equalsIgnoreCase(canonicalEncoding));
+        }
+
+        /** Sets the encoding determined from a byte order mark. */
+        public void setEncodingDeterminedByBOM(String encoding) {
+            encodingDeterminedByBOM = encoding;
         }
         
         //

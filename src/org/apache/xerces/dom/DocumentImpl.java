@@ -29,7 +29,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Vector;
+import java.util.Map;
 
 import org.apache.xerces.dom.events.EventImpl;
 import org.apache.xerces.dom.events.MouseEventImpl;
@@ -135,7 +135,7 @@ public class DocumentImpl
     protected transient ReferenceQueue rangeReferenceQueue;
 
     /**
-     * Table (<code>Hashtable&lt;NodeImpl, Vector&lt;LEntry>></code>) of for event listeners registered to this document nodes.
+     * Table (<code>Hashtable&lt;NodeImpl, ArrayList&lt;LEntry>></code>) of event listeners registered to this document nodes.
      *
      * @see NodeImpl
      * @see LEntry
@@ -596,9 +596,9 @@ public class DocumentImpl
      * node here won't be GC'ed as long as some listener is registered on it,
      * since the eventsListeners table will have a reference to the node.
      * @param node The node to add/remove from the hashtable depending on listeners being null or not
-     * @param listeners A vector of LEntry or null. If this arg has a value then the node will be put in the table
+     * @param listeners A list of LEntry or null. If this arg has a value then the node will be put in the table
      */
-    protected void setEventListeners(NodeImpl node, Vector<LEntry> listeners) {
+    protected void setEventListeners(NodeImpl node, ArrayList<LEntry> listeners) {
         if (eventListeners == null) {
             eventListeners = new Hashtable<>();
         }
@@ -618,11 +618,11 @@ public class DocumentImpl
     /**
      * Retreive event listener registered on a given node
      */
-    protected Vector<LEntry> getEventListeners(NodeImpl n) {
+    protected ArrayList<LEntry> getEventListeners(NodeImpl n) {
         if (eventListeners == null) {
             return null;
         }
-        return (Vector<LEntry>) eventListeners.get(n);
+        return (ArrayList<LEntry>) eventListeners.get(n);
     }
 
     //
@@ -636,7 +636,7 @@ public class DocumentImpl
     /*
      * NON-DOM INTERNAL: Class LEntry is just a struct used to represent
      * event listeners registered with this node. Copies of this object
-     * are hung from the nodeListeners Vector.
+     * are hung from the nodeListeners list.
      * <p>
      * I considered using two vectors -- one for capture,
      * one for bubble -- but decided that since the list of listeners 
@@ -690,12 +690,12 @@ public class DocumentImpl
         // Simplest way to code that is to zap the previous entry, if any.
         removeEventListener(node, type, listener, useCapture);
 	    
-        Vector<LEntry> nodeListeners = getEventListeners(node);
+        ArrayList<LEntry> nodeListeners = getEventListeners(node);
         if(nodeListeners == null) {
-            nodeListeners = new Vector<>();
+            nodeListeners = new ArrayList<>();
             setEventListeners(node, nodeListeners);
         }
-        nodeListeners.addElement(new LEntry(type, listener, useCapture));
+        nodeListeners.add(new LEntry(type, listener, useCapture));
 	    
         countEventListener(type, useCapture);
     } // addEventListener(NodeImpl,String,EventListener,boolean) :void
@@ -729,7 +729,7 @@ public class DocumentImpl
         // If this couldn't be a valid listener registration, ignore request
         if (type == null || type.length() == 0 || listener == null)
             return;
-        Vector<LEntry> nodeListeners = getEventListeners(node);
+        ArrayList<LEntry> nodeListeners = getEventListeners(node);
         if (nodeListeners == null)
             return;
 
@@ -737,11 +737,11 @@ public class DocumentImpl
         // each listener may be registered only once per type per phase.
         // count-down is OK for deletions!
         for (int i = nodeListeners.size() - 1; i >= 0; --i) {
-            LEntry le = (LEntry) nodeListeners.elementAt(i);
+            LEntry le = nodeListeners.get(i);
             if (le.useCapture == useCapture && le.listener == listener && 
                 le.type.equals(type)) {
                 le.removed = true;
-                nodeListeners.removeElementAt(i);
+                nodeListeners.remove(i);
                 // Storage management: Discard empty listener lists
                 if (nodeListeners.size() == 0)
                     setEventListeners(node, null);
@@ -763,11 +763,11 @@ public class DocumentImpl
     } // removeEventListener(NodeImpl,String,EventListener,boolean) :void
 
     protected void copyEventListeners(NodeImpl src, NodeImpl tgt) {
-        Vector<LEntry> nodeListeners = getEventListeners(src);
+        ArrayList<LEntry> nodeListeners = getEventListeners(src);
         if (nodeListeners == null) {
             return;
         }
-        Vector<LEntry> copies = new Vector<>(nodeListeners.size());
+        ArrayList<LEntry> copies = new ArrayList<>(nodeListeners.size());
         for (LEntry entry : nodeListeners) {
             copies.add(new LEntry(entry.type, entry.listener, entry.useCapture));
             countEventListener(entry.type, entry.useCapture);
@@ -882,13 +882,13 @@ public class DocumentImpl
                 // Handle all capturing listeners on this node
                 NodeImpl nn = (NodeImpl) pv.get(j);
                 evt.currentTarget = nn;
-                Vector<LEntry> nodeListeners = getEventListeners(nn);
+                ArrayList<LEntry> nodeListeners = getEventListeners(nn);
                 if (nodeListeners != null) {
-                    Vector<LEntry> nl = (Vector<LEntry>) nodeListeners.clone();
+                    ArrayList<LEntry> nl = new ArrayList<>(nodeListeners);
                     // call listeners in the order in which they got registered
                     int nlsize = nl.size();
                     for (int i = 0; i < nlsize; i++) {
-                        LEntry le = (LEntry) nl.elementAt(i);
+                        LEntry le = nl.get(i);
                         if (le.useCapture && le.type.equals(evt.type) &&
                             !le.removed) {
                             try {
@@ -911,13 +911,13 @@ public class DocumentImpl
             // node are _not_ invoked, even during the capture phase.
             evt.eventPhase = Event.AT_TARGET;
             evt.currentTarget = node;
-            Vector<LEntry> nodeListeners = getEventListeners(node);
+            ArrayList<LEntry> nodeListeners = getEventListeners(node);
             if (!evt.stopPropagation && nodeListeners != null) {
-                Vector<LEntry> nl = (Vector<LEntry>) nodeListeners.clone();
+                ArrayList<LEntry> nl = new ArrayList<>(nodeListeners);
                 // call listeners in the order in which they got registered
                 int nlsize = nl.size();
                 for (int i = 0; i < nlsize; i++) {
-                    LEntry le = (LEntry) nl.elementAt(i);
+                    LEntry le = nl.get(i);
                     if (!le.useCapture && le.type.equals(evt.type) &&
                         !le.removed) {
                         try {
@@ -946,12 +946,12 @@ public class DocumentImpl
                     evt.currentTarget = nn;
                     nodeListeners = getEventListeners(nn);
                     if (nodeListeners != null) {
-                        Vector<LEntry> nl = (Vector<LEntry>) nodeListeners.clone();
+                        ArrayList<LEntry> nl = new ArrayList<>(nodeListeners);
                         // call listeners in the order in which they got
                         // registered
                         int nlsize = nl.size();
                         for (int i = 0; i < nlsize; i++) {
-                            LEntry le = (LEntry) nl.elementAt(i);
+                            LEntry le = nl.get(i);
                             if (!le.useCapture && le.type.equals(evt.type) &&
                                 !le.removed) {
                                 try {
@@ -1521,8 +1521,17 @@ public class DocumentImpl
         if (eventListeners != null) {
             // Older streams can share a listener entry between an original node and its replacement.
             IdentityHashMap<LEntry, Boolean> seen = new IdentityHashMap<>();
-            for (Object value : eventListeners.values()) {
-                Vector<LEntry> listeners = (Vector<LEntry>) value;
+            for (Object entryObject : eventListeners.entrySet()) {
+                Map.Entry listenerListEntry = (Map.Entry) entryObject;
+                Object value = listenerListEntry.getValue();
+                ArrayList<LEntry> listeners;
+                if (value instanceof ArrayList) {
+                    listeners = (ArrayList<LEntry>) value;
+                }
+                else {
+                    listeners = new ArrayList<>((List<LEntry>) value);
+                    listenerListEntry.setValue(listeners);
+                }
                 for (int i = 0; i < listeners.size(); i++) {
                     LEntry entry = listeners.get(i);
                     if (seen.put(entry, Boolean.TRUE) != null) {

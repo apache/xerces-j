@@ -379,6 +379,8 @@ public class XPathMatcher {
                 fNoMatchDepth[i]--;
             }
             else {
+                // fMatched stores a single state value. Exact comparison deliberately
+                // excludes attribute matches and descendant matches from an ancestor.
                 if (fMatched[i] == MATCHED || fMatched[i] == MATCHED_DESCENDANT) {
                     matchedElement = true;
                 }

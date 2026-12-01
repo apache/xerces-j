@@ -62,6 +62,41 @@ public class IdentityConstraintUnionTest extends TestCase {
         assertInvalid(schema, "<item>first</item><item>second</item>", "cvc-identity-constraint.3");
     }
 
+    public void testUniqueWithMultiFieldAttributeAndElementUnions() throws Exception {
+        Schema schema = compile(
+                "<xs:element name='row' maxOccurs='unbounded'><xs:complexType><xs:choice>"
+                + "<xs:element name='id' type='xs:string'/>"
+                + "<xs:element name='meta'><xs:complexType><xs:sequence>"
+                + "<xs:element name='id' type='xs:string'/></xs:sequence>"
+                + "<xs:attribute name='kind' type='xs:string' use='required'/>"
+                + "</xs:complexType></xs:element></xs:choice>"
+                + "<xs:attribute name='kind' type='xs:string'/>"
+                + "</xs:complexType></xs:element>",
+                "<xs:unique name='ids'><xs:selector xpath='row'/>"
+                + "<xs:field xpath='id|meta/id'/><xs:field xpath='@kind|meta/@kind'/>"
+                + "</xs:unique>");
+        validate(schema, "<row kind='outer'><id>one</id></row>"
+                + "<row><meta kind='inner'><id>two</id></meta></row>");
+        assertInvalid(schema, "<row kind='outer'><id>one</id></row>"
+                + "<row kind='outer'><id>one</id></row>", "cvc-identity-constraint.4.1");
+    }
+
+    public void testUniqueWithDescendantAndAttributeUnionBranches() throws Exception {
+        Schema schema = compile(
+                "<xs:element name='group'><xs:complexType><xs:choice maxOccurs='unbounded'>"
+                + "<xs:element name='item'><xs:complexType><xs:attribute name='id' type='xs:string' use='required'/>"
+                + "</xs:complexType></xs:element>"
+                + "<xs:element name='nested'><xs:complexType><xs:sequence>"
+                + "<xs:element name='item'><xs:complexType><xs:attribute name='id' type='xs:string' use='required'/>"
+                + "</xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element>"
+                + "</xs:choice></xs:complexType></xs:element>",
+                "<xs:unique name='ids'><xs:selector xpath='.//item|group/item'/>"
+                + "<xs:field xpath='@id|@missing'/></xs:unique>");
+        validate(schema, "<group><item id='one'/><nested><item id='two'/></nested></group>");
+        assertInvalid(schema, "<group><item id='one'/><nested><item id='one'/></nested></group>",
+                "cvc-identity-constraint.4.1");
+    }
+
     private static Schema compile(String children, String constraints) throws Exception {
         return new XMLSchemaFactory().newSchema(new StreamSource(new StringReader(
                 "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"

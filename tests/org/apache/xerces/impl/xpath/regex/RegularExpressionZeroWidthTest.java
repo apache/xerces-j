@@ -29,6 +29,10 @@ public class RegularExpressionZeroWidthTest extends TestCase {
         assertNoMatch("(a?|)*?b", "ac");
     }
 
+    public void testNonGreedyClosureBacktracksBetweenCaptureStates() throws Exception {
+        assertTrue(new RegularExpression("^(a|aa)a*?b\\1$").matches("aaabaa"));
+    }
+
     private void assertNoMatch(final String pattern, final String target) throws Exception {
         final boolean[] result = new boolean[] {true};
         final Exception[] failure = new Exception[1];

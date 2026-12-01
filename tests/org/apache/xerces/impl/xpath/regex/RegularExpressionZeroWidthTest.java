@@ -30,7 +30,7 @@ public class RegularExpressionZeroWidthTest extends TestCase {
     }
 
     private void assertNoMatch(final String pattern, final String target) throws Exception {
-        final boolean[] result = new boolean[1];
+        final boolean[] result = new boolean[] {true};
         final Exception[] failure = new Exception[1];
         Thread thread = new Thread(new Runnable() {
             public void run() {

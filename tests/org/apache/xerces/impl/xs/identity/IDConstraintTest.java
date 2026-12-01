@@ -47,6 +47,30 @@ public class IDConstraintTest extends XercesAbstractTestCase {
         checkDuplicateTuple("unique", "cvc-identity-constraint.4.1");
     }
 
+    public void testMergedTuplePreservesTypeMetadata() throws Exception {
+        String schema = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
+                + "<xs:element name='root'><xs:complexType><xs:sequence>"
+                + "<xs:element ref='container'/></xs:sequence></xs:complexType></xs:element>"
+                + "<xs:element name='container'><xs:complexType><xs:sequence>"
+                + "<xs:element name='row' minOccurs='0' maxOccurs='unbounded'><xs:complexType>"
+                + "<xs:attribute name='label' type='xs:string' use='required'/>"
+                + "<xs:attribute name='number' type='xs:decimal' use='required'/>"
+                + "</xs:complexType></xs:element><xs:element ref='container' minOccurs='0'/>"
+                + "<xs:element name='ref' minOccurs='0' maxOccurs='unbounded'><xs:complexType>"
+                + "<xs:attribute name='label' type='xs:string' use='required'/>"
+                + "<xs:attribute name='number' type='xs:decimal' use='required'/>"
+                + "</xs:complexType></xs:element></xs:sequence></xs:complexType>"
+                + "<xs:key name='pair'><xs:selector xpath='row'/><xs:field xpath='@label'/>"
+                + "<xs:field xpath='@number'/></xs:key>"
+                + "<xs:keyref name='pairRef' refer='pair'><xs:selector xpath='ref'/>"
+                + "<xs:field xpath='@label'/><xs:field xpath='@number'/></xs:keyref>"
+                + "</xs:element></xs:schema>";
+        Validator validator = fSchemaFactory.newSchema(new StreamSource(new StringReader(schema))).newValidator();
+        validator.validate(new StreamSource(new StringReader("<root><container>"
+                + "<row label='id' number='1'/><container><row label='other' number='2'/></container>"
+                + "<ref label='id' number='1.00'/></container></root>")));
+    }
+
     private void checkDuplicateTuple(String constraint, String errorCode) throws Exception {
         String schema = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
                 + "<xs:element name='root'><xs:complexType><xs:sequence>"

@@ -1168,7 +1168,7 @@ class  XSDComplexTypeTraverser extends XSDAbstractParticleTraverser {
         StringBuffer typeName = new StringBuffer("#AnonType_");
         Element node = DOMUtil.getParent(complexTypeDecl);
         while (node != null && (node != DOMUtil.getRoot(DOMUtil.getDocument(node)))) {
-            typeName.append(node.getAttribute(SchemaSymbols.ATT_NAME));
+            typeName.append(XSDHandler.getName(node));
             node = DOMUtil.getParent(node);
         }
         return typeName.toString();

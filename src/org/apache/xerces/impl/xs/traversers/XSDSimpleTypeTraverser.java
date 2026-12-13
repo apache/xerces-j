@@ -170,7 +170,7 @@ class XSDSimpleTypeTraverser extends XSDAbstractTraverser {
         StringBuffer typeName = new StringBuffer("#AnonType_");
         Element node = DOMUtil.getParent(simpleTypeDecl);
         while (node != null && (node != DOMUtil.getRoot(DOMUtil.getDocument(node)))) {
-            typeName.append(node.getAttribute(SchemaSymbols.ATT_NAME));
+            typeName.append(XSDHandler.getName(node));
             node = DOMUtil.getParent(node);
         }
         return typeName.toString();

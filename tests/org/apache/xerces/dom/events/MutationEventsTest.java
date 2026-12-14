@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package dom.events;
+package org.apache.xerces.dom.events;
 
 import java.util.ArrayList;
 import java.util.Arrays;

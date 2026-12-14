@@ -17,10 +17,6 @@
 
 package org.apache.xerces.dom.treewalker;
 
-import java.io.ByteArrayOutputStream;
-import java.io.OutputStreamWriter;
-import java.io.PrintWriter;
-
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -109,130 +105,7 @@ public class TreeWalkerFirstChildTest extends TestCase {
         root.appendChild(e3);
         doc.appendChild(root);
 
-        String s1 ="<RootElement><Element1/><Element2/><Element3>Text in Element3</Element3></RootElement>";
 
         return doc;
     }
-
-    /**
-     * recursively traverses the tree
-     *
-     * for simplicity, I don't handle comments, Attributes, PIs etc.
-     * Only Text, Document and Element
-     *
-     * @param treewalker
-     * @param printwriter
-     */
-    private static void process2(TreeWalker treewalker,
-                                 PrintWriter printwriter) {
-
-        Node currentNode = treewalker.getCurrentNode();
-
-        switch (currentNode.getNodeType()) {
-        
-        case Node.TEXT_NODE :
-        case Node.CDATA_SECTION_NODE :
-            printwriter.print(currentNode.getNodeValue());
-            break;
-
-        case Node.ENTITY_REFERENCE_NODE :
-        case Node.DOCUMENT_NODE :
-        case Node.ELEMENT_NODE :
-        default :
-            if (currentNode.getNodeType() == Node.ELEMENT_NODE) {
-                printwriter.print('<');
-                printwriter.print(currentNode.getNodeName());
-                printwriter.print(">");
-            }
-
-            Node node1 = treewalker.firstChild();
-
-            if (node1 == null) {
-                System.out.println(getNodeTypeString(currentNode.getNodeType())
-                                   + "_NODE parent: "
-                                   + currentNode.getNodeName()
-                                   + " has no children ");
-            }
-            else {
-                System.out.println(getNodeTypeString(currentNode.getNodeType())
-                                   + "_NODE parent: "
-                                   + currentNode.getNodeName()
-                                   + " has children ");
-
-                while (node1 != null) {
-                    {
-                        String qStr = "";
-
-                        for (Node q = node1; q != null; q = q.getParentNode()) {
-                            qStr = q.getNodeName() + "/" + qStr;
-                        }
-
-                        System.out.println(getNodeTypeString(currentNode.getNodeType())
-                                           + "_NODE process child " + qStr);
-                    }
-
-
-                    // recursion !!!
-                    process2(treewalker, printwriter);
-
-                    node1 = treewalker.nextSibling();
-                    if (node1 != null) {
-                        System.out.println("treewalker.nextSibling() = "
-                                           + node1.getNodeName());
-                    }
-                } // while(node1 != null)
-            }
-
-            System.out.println("setCurrentNode() back to "
-                               + currentNode.getNodeName());
-            treewalker.setCurrentNode(currentNode);
-
-            if (currentNode.getNodeType() == Node.ELEMENT_NODE) {
-                printwriter.print("</");
-                printwriter.print(currentNode.getNodeName());
-                printwriter.print(">");
-            }
-
-            break;
-        }
-    }
-
-    /** Field nodeTypeString */
-    private static String[] nodeTypeString = new String[]{ "", "ELEMENT",
-        "ATTRIBUTE",
-        "TEXT_NODE",
-        "CDATA_SECTION",
-        "ENTITY_REFERENCE",
-        "ENTITY",
-        "PROCESSING_INSTRUCTION",
-        "COMMENT",
-        "DOCUMENT",
-        "DOCUMENT_TYPE",
-        "DOCUMENT_FRAGMENT",
-        "NOTATION"};
-
-
-
-    /**
-     *    
-     *  Transforms <code>org.w3c.dom.Node.XXX_NODE</code> NodeType values into
-     *  XXX Strings.
-     * 
-     *  @param nodeType as taken from the {@link org.w3c.dom.Node#getNodeType}
-     * function
-     *  @return the String value.
-     *  @see org.w3c.dom.Node#getNodeType
-     * @param nodeType
-     * @return 
-     */
-    public static String getNodeTypeString(short nodeType) {
-
-        if ((nodeType > 0) && (nodeType < 13)) {
-            return nodeTypeString[nodeType];
-        }
-        else {
-            return "";
-        }
-    }
-
 }

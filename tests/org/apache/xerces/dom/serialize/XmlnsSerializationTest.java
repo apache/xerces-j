@@ -18,7 +18,6 @@
 package org.apache.xerces.dom.serialize;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
 
@@ -26,7 +25,6 @@ import junit.framework.TestCase;
 import org.apache.xerces.dom.DOMImplementationImpl;
 import org.apache.xerces.dom.DOMOutputImpl;
 import org.apache.xerces.dom.DocumentImpl;
-import org.apache.xml.serialize.DOMSerializerImpl;
 import org.apache.xml.serialize.OutputFormat;
 import org.apache.xml.serialize.Serializer;
 import org.apache.xml.serialize.SerializerFactory;
@@ -45,7 +43,9 @@ import org.w3c.dom.ls.LSSerializer;
  * @author Elena Litani, IBM
  * @version $Id$
  */
-public class XmlnsSerializationTest extends TestCase implements DOMErrorHandler{
+public class XmlnsSerializationTest extends TestCase implements DOMErrorHandler {
+
+    private final StringBuilder diagnostics = new StringBuilder();
 
       public void testXmlnsSerialization() throws Exception {
             // Create a document.
@@ -70,7 +70,6 @@ public class XmlnsSerializationTest extends TestCase implements DOMErrorHandler{
             assertTrue("Should contain outer element", output.contains("outer"));
             assertTrue("Should contain inner element", output.contains("inner"));
 
-            DOMSerializerImpl s = new DOMSerializerImpl();
             LSSerializer domWriter = ((DOMImplementationLS)DOMImplementationImpl.getDOMImplementation()).createLSSerializer();
             DOMConfiguration config = domWriter.getDomConfig();
             config.setParameter("error-handler", this);
@@ -78,29 +77,17 @@ public class XmlnsSerializationTest extends TestCase implements DOMErrorHandler{
             LSOutput dOut = new DOMOutputImpl();
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             dOut.setByteStream(baos);
-            domWriter.write(document, dOut);
+            boolean written = domWriter.write(document, dOut);
+            assertEquals("Unexpected DOM serializer diagnostics", "", diagnostics.toString());
+            assertTrue("DOMWriter should report successful serialization", written);
             output = baos.toString("utf-8");
             assertTrue("DOMWriter output should contain outer", output.contains("outer"));
+            assertTrue("DOMWriter output should contain inner", output.contains("inner"));
       }
-    /* (non-Javadoc)
-     * @see org.apache.xerces.dom3.DOMErrorHandler#handleError(org.apache.xerces.dom3.DOMError)
-     */
-    public boolean handleError(DOMError error){
-        short severity = error.getSeverity();
-        if (severity == DOMError.SEVERITY_ERROR) {
-            System.out.println("[dom3-error]: "+error.getMessage());
-        }
-        
-        if (severity == DOMError.SEVERITY_FATAL_ERROR) {
-                   System.out.println("[dom3-fatal-error]: "+error.getMessage());
-               }
 
-        if (severity == DOMError.SEVERITY_WARNING) {
-            System.out.println("[dom3-warning]: "+error.getMessage());
-        }
+    @Override
+    public boolean handleError(DOMError error) {
+        diagnostics.append(error.getMessage()).append('\n');
         return true;
-
     }
-
-
 }

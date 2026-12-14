@@ -19,6 +19,7 @@ package org.apache.xerces.dom.serialize;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.ObjectOutputStream;
 
 import junit.framework.TestCase;
@@ -47,21 +48,10 @@ public class SerializeDOMOutTest extends TestCase
     public SerializeDOMOutTest(){
     }
 
-      /**
-     * Deserializes Java DOM Object 
-     * 
-     * @param nameSerializeFile
-     * @return 
-     */
-    public void serializeDOM( Document doc, String nameSerializedFile ){
-        try {
-            ObjectOutputStream out               =
-                              new ObjectOutputStream( new FileOutputStream( nameSerializedFile ) );
-            out.writeObject(doc);
-            out.close();
-
-        } catch ( Exception ex ) {
-            ex.printStackTrace();
+    public void serializeDOM(Document document, String filename) throws IOException {
+        try (FileOutputStream file = new FileOutputStream(filename);
+                ObjectOutputStream output = new ObjectOutputStream(file)) {
+            output.writeObject(document);
         }
     }
 

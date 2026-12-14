@@ -20,6 +20,7 @@ package org.apache.xerces.dom.serialize;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
@@ -46,26 +47,12 @@ public class SerializeDOMInTest extends TestCase {
     }
 
 
-    /**
-     * Serializes Java DOM Object 
-     * 
-     * @param nameSerializeFile
-     * @return 
-     */
-    public DocumentImpl deserializeDOM( String nameSerializedFile ){
-        ObjectInputStream in   = null;
-        DocumentImpl      doc  = null;
-        try {
-
-            FileInputStream fileIn = new FileInputStream( nameSerializedFile );
-            in                     = new ObjectInputStream(fileIn);
-            doc                    = (DocumentImpl) in.readObject();//Deserialize object
-        } catch ( Exception ex ) {
-            ex.printStackTrace();
+    public DocumentImpl deserializeDOM(String filename) throws IOException, ClassNotFoundException {
+        try (FileInputStream file = new FileInputStream(filename);
+                ObjectInputStream input = new ObjectInputStream(file)) {
+            return (DocumentImpl) input.readObject();
         }
-        return doc;
     }
-
 
     public void testDeserialize() throws Exception {
         DocumentImpl doc = new DocumentImpl();

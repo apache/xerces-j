@@ -203,13 +203,27 @@ public class SubstitutionGroupHandler {
             element = elements[i];
             subHead = element.fSubGroup;
             // check whether this an entry for this element
-            subGroup = (Vector)fSubGroupsB.get(subHead);
-            if (subGroup == null) {
+            Object group = fSubGroupsB.get(subHead);
+            if (group == null) {
                 // if not, create a new one
                 subGroup = new Vector();
                 fSubGroupsB.put(subHead, subGroup);
             }
-            // add to the vactor
+            else if (group instanceof OneSubGroup[]) {
+                // The computed substitution group was cached before all members
+                // were added; rebuild the raw list so it can be recomputed.
+                OneSubGroup[] groupArray = (OneSubGroup[])group;
+                subGroup = new Vector(groupArray.length + 1);
+                for (int j = 0; j < groupArray.length; j++) {
+                    subGroup.addElement(groupArray[j].sub);
+                }
+                fSubGroupsB.put(subHead, subGroup);
+                fSubGroups.remove(subHead);
+            }
+            else {
+                subGroup = (Vector)group;
+            }
+            // add to the vector
             subGroup.addElement(element);
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<b:root xmlns:b="urn:base">
+  <b:item1>a</b:item1>
+  <b:item2>b</b:item2>
+  <b:extra>x</b:extra>
+</b:root>

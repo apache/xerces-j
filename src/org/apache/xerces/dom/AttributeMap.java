@@ -500,12 +500,16 @@ public class AttributeMap extends NamedNodeMapImpl {
         for (int i = nsize - 1; i >= 0; i--) {
             AttrImpl attr = (AttrImpl) srcmap.nodes.get(i);
             if (attr.isSpecified()) {
+                boolean wasId = attr.isId();
                 srcmap.remove(attr, i, false);
                 if (attr.getLocalName() != null) {
                     setNamedItem(attr);
                 }
                 else {
                     setNamedItemNS(attr);
+                }
+                if (wasId) {
+                    ((ElementImpl) ownerNode).setIdAttributeNode(attr, true);
                 }
             }
         }

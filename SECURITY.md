@@ -76,6 +76,7 @@ Please do not simply echo the output of tools you do not personally understand.
 
 * Any XML document, schema, or other external input to Xerces that causes infinite loops in the parser or exponential performance problems, and cannot be prevented by documented configuration options.
 * Documents, well-formed or otherwise, that cause unexpected runtime exceptions when fed to Xerces. For example, if you pass null directly to a method via an API call, an exception is expected. However, if you're parsing a non-null document and you get a `NullPointerException` or `IndexOutOfBoundsException`, that is at least a bug, and maybe a security issue.
+* Executing arbitrary Java code
 * Executing arbitrary shell commands or other non-Java code 
 * Bugs in DTD or schema validation. Most of these are likely just bugs we should fix, but in the right context such a bug could have security implications.
 * Stack traces shown directly to end-users on the terminal instead of passing through a logging API or an exception chain. This issue is about a 1 on a scale of 1-10, but it's still at least a bug we should address.

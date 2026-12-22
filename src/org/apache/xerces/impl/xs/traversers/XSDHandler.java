@@ -19,6 +19,7 @@ package org.apache.xerces.impl.xs.traversers;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.Hashtable;
@@ -1126,7 +1127,12 @@ public class XSDHandler {
                     newSchemaInfo != null) {
                 // must record which schema we're redefining so that we can
                 // rename the right things later!
-                fRedefine2XSDMap.put(child, newSchemaInfo);
+                if (fDependencyMap.containsKey(newSchemaInfo)) {
+                    fRedefine2XSDMap.put(child, newSchemaInfo);
+                }
+                else {
+                    reportSchemaError("src-redefine-cycle", new Object[] {schemaHint}, child);
+                }
             }
             if (newSchemaRoot != null) {
                 if (newSchemaInfo != null)
@@ -4260,18 +4266,36 @@ public class XSDHandler {
      * duplicate.
      */
     private static class XSDKey {
-        String systemId;
+        final Object systemId;
         short  referType;
         // for inclue/redefine, this is the enclosing namespace
         // for import/preparse/instance, this is the target namespace
         String referNS;
         
         XSDKey(String systemId, short referType, String referNS) {
-            this.systemId = systemId;
+            this.systemId = schemaLocationKey(systemId);
             this.referType = referType;
             this.referNS = referNS;
         }
         
+        private static Object schemaLocationKey(String systemId) {
+            if (systemId != null) {
+                try {
+                    java.net.URI uri = new java.net.URI(systemId);
+                    String path = uri.getRawPath();
+                    // URI.normalize also collapses empty path segments.
+                    if (path != null && path.indexOf("//") == -1) {
+                        return uri.normalize();
+                    }
+                    return uri;
+                }
+                catch (URISyntaxException e) {
+                    // Keep the original key for legacy system identifiers.
+                }
+            }
+            return systemId;
+        }
+
         public int hashCode() {
             // according to the description at the beginning of this class,
             // we use the hashcode of the namespace as the hashcoe of this key.

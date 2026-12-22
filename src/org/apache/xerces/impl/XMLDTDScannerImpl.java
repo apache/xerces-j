@@ -709,7 +709,12 @@ public class XMLDTDScannerImpl
 
                 fEntityScanner.setXMLVersion(version);
                 if (!fEntityScanner.fCurrentEntity.isEncodingExternallySpecified()) {
-                    fEntityScanner.setEncoding(encoding);
+                    if (!fEntityScanner.fCurrentEntity.isEncodingCompatibleWithBOM(encoding)) {
+                        reportFatalError("EncodingMismatch", new Object[] {encoding});
+                    }
+                    else {
+                        fEntityScanner.setEncoding(encoding);
+                    }
                 }
 
                 // call handler

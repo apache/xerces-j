@@ -45,6 +45,7 @@ class Op {
     static final int INDEPENDENT = 24;          // (?>...)
     static final int MODIFIER = 25;             // (?ims-ims:...)
     static final int CONDITION = 26;            // (?(..)yes|no)
+    static final int NONGREEDYCLOSURE_MARKER = 27;
 
     static int nofinstances = 0;
     static final boolean COUNT = false;
@@ -76,9 +77,13 @@ class Op {
         if (Op.COUNT)  Op.nofinstances ++;
         return new ModifierOp(Op.CLOSURE, id, -1);
     }
-    static ChildOp createNonGreedyClosure() {
+    static ChildOp createNonGreedyClosure(int id) {
         if (Op.COUNT)  Op.nofinstances ++;
-        return new ChildOp(Op.NONGREEDYCLOSURE);
+        return new ModifierOp(Op.NONGREEDYCLOSURE, id, -1);
+    }
+    static Op createNonGreedyClosureMarker(int id) {
+        if (Op.COUNT)  Op.nofinstances ++;
+        return new ModifierOp(Op.NONGREEDYCLOSURE_MARKER, id, -1);
     }
     static ChildOp createQuestion(boolean nongreedy) {
         if (Op.COUNT)  Op.nofinstances ++;

@@ -1265,18 +1265,17 @@ public class XSDHandler {
                     for (Element redefineComp = DOMUtil.getFirstChildElement(globalComp);
                     redefineComp != null;
                     redefineComp = DOMUtil.getNextSiblingElement(redefineComp)) {
-                        String lName = DOMUtil.getAttrValue(redefineComp, SchemaSymbols.ATT_NAME);
+                        String lName = getName(redefineComp);
                         if (lName.length() == 0) // an error we'll catch later
                             continue;
                         String qName = currSchemaDoc.fTargetNamespace == null ?
                                 ","+lName:
                                     currSchemaDoc.fTargetNamespace +","+lName;
-                        qName = XMLChar.trim(qName);
                         String componentType = DOMUtil.getLocalName(redefineComp);
                         if (componentType.equals(SchemaSymbols.ELT_ATTRIBUTEGROUP)) {
                             checkForDuplicateNames(qName, ATTRIBUTEGROUP_TYPE, fUnparsedAttributeGroupRegistry, fUnparsedAttributeGroupRegistrySub, redefineComp, currSchemaDoc);
                             // the check will have changed our name;
-                            String targetLName = DOMUtil.getAttrValue(redefineComp, SchemaSymbols.ATT_NAME)+REDEF_IDENTIFIER;
+                            String targetLName = getName(redefineComp)+REDEF_IDENTIFIER;
                             // and all we need to do is error-check+rename our kkids:
                             renameRedefiningComponents(currSchemaDoc, redefineComp, SchemaSymbols.ELT_ATTRIBUTEGROUP,
                                     lName, targetLName);
@@ -1285,7 +1284,7 @@ public class XSDHandler {
                                 (componentType.equals(SchemaSymbols.ELT_SIMPLETYPE))) {
                             checkForDuplicateNames(qName, TYPEDECL_TYPE, fUnparsedTypeRegistry, fUnparsedTypeRegistrySub, redefineComp, currSchemaDoc);
                             // the check will have changed our name;
-                            String targetLName = DOMUtil.getAttrValue(redefineComp, SchemaSymbols.ATT_NAME) + REDEF_IDENTIFIER;
+                            String targetLName = getName(redefineComp) + REDEF_IDENTIFIER;
                             // and all we need to do is error-check+rename our kkids:
                             if (componentType.equals(SchemaSymbols.ELT_COMPLEXTYPE)) {
                                 renameRedefiningComponents(currSchemaDoc, redefineComp, SchemaSymbols.ELT_COMPLEXTYPE,
@@ -1299,7 +1298,7 @@ public class XSDHandler {
                         else if (componentType.equals(SchemaSymbols.ELT_GROUP)) {
                             checkForDuplicateNames(qName, GROUP_TYPE, fUnparsedGroupRegistry, fUnparsedGroupRegistrySub, redefineComp, currSchemaDoc);
                             // the check will have changed our name;
-                            String targetLName = DOMUtil.getAttrValue(redefineComp, SchemaSymbols.ATT_NAME)+REDEF_IDENTIFIER;
+                            String targetLName = getName(redefineComp)+REDEF_IDENTIFIER;
                             // and all we need to do is error-check+rename our kids:
                             renameRedefiningComponents(currSchemaDoc, redefineComp, SchemaSymbols.ELT_GROUP,
                                     lName, targetLName);
@@ -1310,13 +1309,12 @@ public class XSDHandler {
                 }
                 else {
                     dependenciesCanOccur = false;
-                    String lName = DOMUtil.getAttrValue(globalComp, SchemaSymbols.ATT_NAME);
+                    String lName = getName(globalComp);
                     if (lName.length() == 0) // an error we'll catch later
                         continue;
                     String qName = currSchemaDoc.fTargetNamespace == null?
                             ","+lName:
                                 currSchemaDoc.fTargetNamespace +","+lName;
-                    qName = XMLChar.trim(qName);
                     String componentType = DOMUtil.getLocalName(globalComp);
 
                     if (componentType.equals(SchemaSymbols.ELT_ATTRIBUTE)) {
@@ -2005,7 +2003,7 @@ public class XSDHandler {
     // decls and namespace bindings they might find handy.
     protected void storeKeyRef (Element keyrefToStore, XSDocumentInfo schemaDoc,
             XSElementDecl currElemDecl) {
-        String keyrefName = DOMUtil.getAttrValue(keyrefToStore, SchemaSymbols.ATT_NAME);
+        String keyrefName = getName(keyrefToStore);
         if (keyrefName.length() != 0) {
             String keyrefQName = schemaDoc.fTargetNamespace == null?
                     "," + keyrefName: schemaDoc.fTargetNamespace+","+keyrefName;
@@ -4319,5 +4317,17 @@ public class XSDHandler {
     public void setGenerateSyntheticAnnotations(boolean state) {
         fSchemaParser.setFeature(GENERATE_SYNTHETIC_ANNOTATIONS, state);
     }
-    
+
+    /**
+     * Obtains the name of a named component.
+     * Named components always have type NCName which is subject to whitespace
+     * normalization.
+     *
+     * @param namedComponent The named component.
+     * @return The whitespace-normalized value of the name attribute.
+     */
+    static String getName(final Element namedComponent) {
+        return XMLChar.trim(namedComponent.getAttribute(SchemaSymbols.ATT_NAME));
+    }
+
 } // XSDHandler

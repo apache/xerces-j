@@ -31,12 +31,25 @@
 
 	<p>
       In addition, this release fixes assorted bugs in various parts of Xerces including
-      serialization and schema validation. Some of those fixes are likely to 
+      serialization and schema validation. Some of those fixes can 
 	  reject documents that were processed or validated in earlier versions.
 	  Before reporting a bug because Xerces 2.12.3 rejects a document that
 	  2.12.2 accepted, please check carefully what Xerces is telling you against the relevant specs.
 	  In many cases, it is the earlier versions of Xerces that are incorrect.
     </p>
+
+	<p>
+	  Some projects treat deprecation as abandonment. Xerces does not.
+	  Many of these fixes were performed in deprecated parts of the code base.
+	  Just because you're using older APIs does not mean they shouldn't work. 
+	</p>
+
+	<p>
+      This release also demonstrates the importance of leaving bugs open until they are conclusively resolved.
+	  Coding agents and LLMs have made bug triage far more cost effective than it used to be.
+	  Many of the bugs fixed in this release, including some quite serious ones, were first reported over two 
+	  decades ago. Fortunately, Xerces does not use robots that close bugs simply because no one has time to look at them right now. 
+	</p> 
    </desc>
    <changes>                          
      <fix>

@@ -779,13 +779,18 @@ public class XSConstraints {
                     // Elt:All RecurseAsIfGroup
                     case XSModelGroupImpl.MODELGROUP_CHOICE:
                     {
-                        // Treat the element as if it were in a group of the same type
-                        // as the base Particle
-                        dChildren = new Vector();
-                        dChildren.addElement(dParticle);
-
-                        checkRecurseLax(dChildren, 1, 1, dSGHandler,
-                                bChildren, bMinOccurs, bMaxOccurs, bSGHandler);
+                        dChildren = new Vector(1);
+                        if (bExpansionHappened) {
+                            // The synthetic choice carries the element's occurrence range.
+                            // Its individual alternatives each occur exactly once.
+                            addElementToParticleVector(dChildren, (XSElementDecl) dParticle.fValue);
+                            checkRecurseLax(dChildren, dMinOccurs, dMaxOccurs, dSGHandler,
+                                    bChildren, bMinOccurs, bMaxOccurs, bSGHandler);
+                        } else {
+                            dChildren.addElement(dParticle);
+                            checkRecurseLax(dChildren, 1, 1, dSGHandler,
+                                    bChildren, bMinOccurs, bMaxOccurs, bSGHandler);
+                        }
                         return bExpansionHappened;
                     }
                     case XSModelGroupImpl.MODELGROUP_SEQUENCE:

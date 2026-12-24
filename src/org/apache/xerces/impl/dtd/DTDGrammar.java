@@ -17,7 +17,9 @@
 
 package org.apache.xerces.impl.dtd;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.Hashtable;
 import java.util.Random;
 
@@ -2060,119 +2062,109 @@ public class DTDGrammar
                                    StringBuffer str, boolean parens,
                                    int parentContentSpecType ) {
 
-        int thisContentSpec = contentSpec.type & 0x0f;
-        switch (thisContentSpec) {
-            case XMLContentSpec.CONTENTSPECNODE_LEAF: {
-                if (contentSpec.value == null && contentSpec.otherValue == null) {
-                    str.append("#PCDATA");
+        Deque<ContentSpecFormatTask> pending = new ArrayDeque<ContentSpecFormatTask>();
+        while (true) {
+            int type = contentSpec.type & 0x0f;
+            switch (type) {
+                case XMLContentSpec.CONTENTSPECNODE_LEAF: {
+                    if (contentSpec.value == null && contentSpec.otherValue == null) {
+                        str.append("#PCDATA");
+                    }
+                    else if (contentSpec.value == null && contentSpec.otherValue != null) {
+                        str.append("##any:uri=").append(contentSpec.otherValue);
+                    }
+                    else if (contentSpec.value == null) {
+                        str.append("##any");
+                    }
+                    else {
+                        str.append(contentSpec.value);
+                    }
+                    break;
                 }
-                else if (contentSpec.value == null && contentSpec.otherValue != null) {
-                    str.append("##any:uri=").append(contentSpec.otherValue);
+                case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE:
+                case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE:
+                case XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE: {
+                    char marker = type == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE ? '?'
+                            : type == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE ? '*' : '+';
+                    boolean wrap = parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE ||
+                            parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE ||
+                            parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE;
+                    pending.push(new ContentSpecFormatTask(marker));
+                    if (wrap) {
+                        str.append('(');
+                        pending.push(new ContentSpecFormatTask(')'));
+                    }
+                    pending.push(new ContentSpecFormatTask(((int[]) contentSpec.value)[0], type, false));
+                    break;
                 }
-                else if (contentSpec.value == null) {
+                case XMLContentSpec.CONTENTSPECNODE_CHOICE:
+                case XMLContentSpec.CONTENTSPECNODE_SEQ:
+                    if (parens) {
+                        str.append('(');
+                        pending.push(new ContentSpecFormatTask(')'));
+                    }
+                    pending.push(new ContentSpecFormatTask(((int[]) contentSpec.otherValue)[0], type, false));
+                    pending.push(new ContentSpecFormatTask(type == XMLContentSpec.CONTENTSPECNODE_CHOICE ? '|' : ','));
+                    pending.push(new ContentSpecFormatTask(((int[]) contentSpec.value)[0], type, true));
+                    break;
+                case XMLContentSpec.CONTENTSPECNODE_ANY: {
                     str.append("##any");
+                    if (contentSpec.otherValue != null) {
+                        str.append(":uri=");
+                        str.append(contentSpec.otherValue);
+                    }
+                    break;
                 }
-                else {
-                    str.append(contentSpec.value);
-                }
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE: {
-                if (parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE  ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE ) {
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    str.append('(');
-                    appendContentSpec(contentSpec, str, true, thisContentSpec );
-                    str.append(')');
-                } 
-                else {
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    appendContentSpec( contentSpec, str, true, thisContentSpec );
-                }
-                str.append('?');
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE: {
-                if (parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE ) {
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    str.append('(');
-                    appendContentSpec(contentSpec, str, true, thisContentSpec);
-                    str.append(')' );
-                } 
-                else {
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    appendContentSpec(contentSpec, str, true, thisContentSpec);
-                }
-                str.append('*');
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE: {
-                if (parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ONE_OR_MORE   ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_MORE  ||
-                    parentContentSpecType == XMLContentSpec.CONTENTSPECNODE_ZERO_OR_ONE ) {
-
-                    str.append('(');
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    appendContentSpec(contentSpec, str, true, thisContentSpec);
-                    str.append(')' );
-                }
-                else {
-                    getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                    appendContentSpec(contentSpec, str, true, thisContentSpec);
-                }
-                str.append('+');
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_CHOICE:
-            case XMLContentSpec.CONTENTSPECNODE_SEQ: {
-                if (parens) {
-                    str.append('(');
-                }
-                int type = contentSpec.type;
-                int otherValue = ((int[])contentSpec.otherValue)[0];
-                getContentSpec(((int[])contentSpec.value)[0], contentSpec);
-                appendContentSpec(contentSpec, str, contentSpec.type != type, thisContentSpec);
-                if (type == XMLContentSpec.CONTENTSPECNODE_CHOICE) {
-                    str.append('|');
-                }
-                else {
-                    str.append(',');
-                }
-                getContentSpec(otherValue, contentSpec);
-                appendContentSpec(contentSpec, str, true, thisContentSpec);
-                if (parens) {
-                    str.append(')');
-                }
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ANY: {
-                str.append("##any");
-                if (contentSpec.otherValue != null) {
-                    str.append(":uri=");
+                case XMLContentSpec.CONTENTSPECNODE_ANY_OTHER: {
+                    str.append("##other:uri=");
                     str.append(contentSpec.otherValue);
+                    break;
                 }
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ANY_OTHER: {
-                str.append("##other:uri=");
-                str.append(contentSpec.otherValue);
-                break;
-            }
-            case XMLContentSpec.CONTENTSPECNODE_ANY_LOCAL: {
-                str.append("##local");
-                break;
-            }
-            default: {
-                str.append("???");
-                break;
+                case XMLContentSpec.CONTENTSPECNODE_ANY_LOCAL: {
+                    str.append("##local");
+                    break;
+                }
+                default: {
+                    str.append("???");
+                    break;
+                }
+
             }
 
-        } // switch type
+            // Finish punctuation before visiting the next node, in output order.
+            while (!pending.isEmpty() && pending.peek().punctuation != 0) {
+                str.append(pending.pop().punctuation);
+            }
+            if (pending.isEmpty()) {
+                return;
+            }
+            ContentSpecFormatTask next = pending.pop();
+            getContentSpec(next.index, contentSpec);
+            parentContentSpecType = next.parentType;
+            parens = !next.omitMatchingParens || contentSpec.type != parentContentSpecType;
+        }
+    }
 
-    } // appendContentSpec(XMLContentSpec.Provider,StringPool,XMLContentSpec,StringBuffer,boolean)
+    private static final class ContentSpecFormatTask {
+        final int index;
+        final int parentType;
+        final boolean omitMatchingParens;
+        final char punctuation;
+
+        ContentSpecFormatTask(int index, int parentType, boolean omitMatchingParens) {
+            this.index = index;
+            this.parentType = parentType;
+            this.omitMatchingParens = omitMatchingParens;
+            this.punctuation = 0;
+        }
+
+        ContentSpecFormatTask(char punctuation) {
+            this.index = -1;
+            this.parentType = -1;
+            this.omitMatchingParens = false;
+            this.punctuation = punctuation;
+        }
+    }
 
     // debugging
 

@@ -1743,6 +1743,9 @@ public class XMLEntityScanner implements XMLLocator {
         }
         if (DEBUG_BUFFER) System.out.println("  length to try to read: "+length);
         int count = fCurrentEntity.reader.read(fCurrentEntity.ch, offset, length);
+        if (count == 0 && length > 0) {
+            count = -1;
+        }
         if (DEBUG_BUFFER) System.out.println("  length actually read:  "+count);
 
         // reset count and position

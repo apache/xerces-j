@@ -34,12 +34,6 @@ package org.apache.xerces.dom;
     Finer granularity would be even better, but would cost more cycles to
     resolve and might not save enough event traffic to be worth the investment.
 */
-/**
- * @xerces.internal
- * 
- * @version $Id$
- */
-
 class LCount 
 { 
     static java.util.Hashtable lCounts=new java.util.Hashtable();

@@ -52,8 +52,6 @@ import org.w3c.dom.Element;
  * other <code>XSD???Traverser</code>s. It holds the common data and provides
  * a unified way to initialize these data.
  *
- * @xerces.internal 
- *
  * @author Elena Litani, IBM
  * @author Rahul Srivastava, Sun Microsystems Inc.
  * @author Neeraj Bajaj, Sun Microsystems Inc.

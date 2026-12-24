@@ -31,8 +31,6 @@ import org.w3c.dom.Element;
  * traversers (the XSDUniqueTraverser, XSDKeyTraverser and
  * XSDKeyrefTraverser) rely upon.
  *
- * @xerces.internal 
- *
  * @version $Id$
  */
 class XSDAbstractIDConstraintTraverser extends XSDAbstractTraverser {

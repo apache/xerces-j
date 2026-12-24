@@ -58,8 +58,6 @@ import org.w3c.dom.html.HTMLTableSectionElement;
  * might be outdated, but not erroneous.
  * </p>
  * 
- * @xerces.internal
- * 
  * @version $Revision$ $Date$
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLCollection

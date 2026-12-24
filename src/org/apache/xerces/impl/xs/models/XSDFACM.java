@@ -968,6 +968,9 @@ public class XSDFACM
             System.out.print(" lastPos=");
             System.out.println(nodeCur.lastPos().toString());
             break;
+        case XSParticleDecl.PARTICLE_EMPTY:
+            System.out.println("Empty choice");
+            break;
         default: {
             throw new RuntimeException("ImplementationMessages.VAL_NIICM");
         }
@@ -1021,7 +1024,7 @@ public class XSDFACM
             fLeafList[pos] = leaf;
             fLeafListType[pos] = XSParticleDecl.PARTICLE_ELEMENT;
         }
-        else {
+        else if (nodeCur.type() != XSParticleDecl.PARTICLE_EMPTY) {
             throw new RuntimeException("ImplementationMessages.VAL_NIICM");
         }
     }
